@@ -18,11 +18,12 @@
 ---
 
 ## 🚧 En Progreso
-- [ ] **E/S de archivos NT en `macky-core`:** `RtlDosPathNameToNtPathName_U` + `NtCreateFile`/`NtReadFile` en el `ntdll` sintético y mapeo `\Device\HarddiskVolume3\` → ruta del host; hoy `AoMRT_s.exe` llama a NULL en `0x14389bc08` a los 11 510 806 pasos.
+- [ ] **Familia `SYSTEMTIME` en `x64_shims_crt` (`macky-core`):** `GetSystemTime`, `SystemTimeToFileTime`, `FileTimeToSystemTime` y afines sobre el reloj virtual; hoy `AoMRT_s.exe` para en `GetSystemTime` a los 12 019 855 pasos (chequeo de reloj contra `athens.dat`).
 
 ---
 
 ## ✅ Hecho
+- [x] **E/S de archivos NT en `macky-core` (`1e71383`):** traducción de rutas única (`GuestPathMap`) para Win32 y NT, `RtlDosPathNameToNtPathName_U`, `NtCreateFile`/`NtOpenFile`/`NtReadFile`/`NtQueryInformationFile` y secciones sobre archivo, solo lectura (de 11 510 806 a **12 019 855 pasos**, `ctest` 22/22).
 - [x] **Familia `printf` UCRT en `macky-core` (`a3f0ec4`):** formateador único angosto/ancho y 14 puntos de entrada `__stdio_common_v*printf*` con ~260 casos de prueba (de 10 382 904 a **11 510 806 pasos**, `ctest` 22/22).
 - [x] **Syscalls NT directas en `macky-core` (`de728e9`):** `Nt*`/`Zw*` con stubs reales en el `ntdll` sintético, despacho de `syscall` y 52 servicios; el anti-tamper del init #15 pasa (de 7 627 647 a **10 382 904 pasos**, `ctest` 21/21 en verde).
 - [x] Carpeta, plan y archivos de agentes.

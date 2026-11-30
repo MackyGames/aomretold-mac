@@ -11,6 +11,17 @@ Fase 0 completada ([docs/analisis.md](docs/analisis.md)). Sin código de juego t
 - **Juego:** *Age of Mythology: Retold*, versión de Steam (AppID `1934680`, buildid `23996698`, `AoMRT_s.exe` PE32+ x64, motor BANG + RelicLink).
 - **Referencia de comportamiento:** el ejecutable original de Steam ([regla principal](../macky-core/AGENTS.md#regla-principal-fidelidad-al-original)).
 
+## Cómo trabajamos
+
+Reglas acordadas con Esteban (importadas del chat de Antigravity `dd11337a`, 2026-11-30).
+
+- **Metodología de `sims2-mac`:** tablero local en [KANBAN.md](KANBAN.md) (Backlog / En progreso / Hecho), commits locales por ahora (sin push) y coordinación constante con `macky-core`: todo lo que sirva a otro port vive allá, no aquí.
+- **Commit local por cada cosa confirmada.** Nada queda fuera de commits: cuando un resultado se verifica (tests en verde, prueba en vivo, decisión tomada), se commitea en el repo que corresponda (`aomretold-mac` y/o `macky-core`) y se actualiza el Kanban en el mismo paso. Solo tus archivos: si otra sesión trabaja en `macky-core`, nunca `git add -A` sobre archivos ajenos.
+- **El agente principal orquesta.** Conserva el contexto, decide, revisa resultados y mantiene Kanban y docs; el trabajo pesado (desensamblar, inspeccionar binarios, implementar módulos) va a subagentes con un encargo acotado, en paralelo cuando no comparten archivos. Esto ahorra tokens.
+- **Verificación antes de dar algo por hecho:** `cmake --build build -j` y `ctest --test-dir build --output-on-failure` en `macky-core`; `python3 -m pytest tests` aquí.
+- **Licencias reales:** `steam_bridge` exige `BIsSubscribedApp` desde el arranque (desviación intencional frente a `steam_api64.dll`, que no lo valida en `Init`). Nunca falsificar licencia ni login.
+- **Disco del juego:** `Teban SD` (no `Teban SSD`). Si no está montado, pedir que lo conecten antes de inspeccionar.
+
 ## Cómo correrlo
 
 Pendiente.

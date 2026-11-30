@@ -23,7 +23,7 @@
 ---
 
 ## ✅ Hecho
-- [x] **Familia `printf` UCRT en `macky-core` (`21bbd7e`, rama `x64-printf-shims`):** formateador único angosto/ancho y 14 puntos de entrada `__stdio_common_v*printf*` con ~260 casos de prueba (de 10 382 904 a **11 510 806 pasos**, `ctest` 21/21).
+- [x] **Familia `printf` UCRT en `macky-core` (`a3f0ec4`):** formateador único angosto/ancho y 14 puntos de entrada `__stdio_common_v*printf*` con ~260 casos de prueba (de 10 382 904 a **11 510 806 pasos**, `ctest` 22/22).
 - [x] **Syscalls NT directas en `macky-core` (`de728e9`):** `Nt*`/`Zw*` con stubs reales en el `ntdll` sintético, despacho de `syscall` y 52 servicios; el anti-tamper del init #15 pasa (de 7 627 647 a **10 382 904 pasos**, `ctest` 21/21 en verde).
 - [x] Carpeta, plan y archivos de agentes.
 - [x] El reemplazo de WebView2 vive en `xbox-bridge`.

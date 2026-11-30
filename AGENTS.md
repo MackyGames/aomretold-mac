@@ -6,10 +6,10 @@ Primero lee las reglas del org en `../macky-core/AGENTS.md` y el índice de sín
 
 ## Estado
 
-Recién creado, sin código. El plan está en [PLAN.md](PLAN.md) y lo pendiente en [KANBAN.md](KANBAN.md). Lo primero es la Fase 0: analizar el ejecutable original antes de decidir el stack.
+Fase 0 completada ([docs/analisis.md](docs/analisis.md)). Sin código de juego todavía; el plan está en [PLAN.md](PLAN.md) y lo pendiente en [KANBAN.md](KANBAN.md).
 
-- **Juego:** *Age of Mythology: Retold*, versión de Steam, de la copia del usuario.
-- **Referencia de comportamiento:** el ejecutable original de Steam. No hay una reimplementación abierta de base, así que todo sale del original ([regla principal](../macky-core/AGENTS.md#regla-principal-fidelidad-al-original)).
+- **Juego:** *Age of Mythology: Retold*, versión de Steam (AppID `1934680`, buildid `23996698`, `AoMRT_s.exe` PE32+ x64, motor BANG + RelicLink).
+- **Referencia de comportamiento:** el ejecutable original de Steam ([regla principal](../macky-core/AGENTS.md#regla-principal-fidelidad-al-original)).
 
 ## Cómo correrlo
 
@@ -17,7 +17,7 @@ Pendiente.
 
 ## Inicio de sesión de Microsoft
 
-El original abre el flujo de login de Microsoft mediante un ayudante web (`WebClient.exe` / `TestWebClient.exe` basado en Edge WebView2; por confirmar en Fase 0 si también carga `WebView2Loader.dll` en proceso). En el Mac se reemplaza por una vista web nativa (`WKWebView`, motor de Safari) que cumple el mismo contrato.
+Confirmado en Fase 0: `AoMRT_s.exe` **no carga `WebView2Loader.dll` en proceso**. Abre el flujo de login de Microsoft lanzando `TestWebClient.exe` / `WebClient.exe` mediante `CreateProcessA` (`<url> <targetUrl> <showUrlType>` → imprime URL destino o `USER_CANCEL` por `stdout`). En el Mac se reemplaza por una vista web nativa (`WKWebView`, motor de Safari) que cumple el mismo contrato.
 
 - El login es real: el usuario entra con su propia cuenta, contra los servidores de Microsoft. No se salta ni se falsifica la autenticación.
 - El flujo (cuándo aparece, qué muestra, qué pasa si se cancela o falla) se copia del original.
@@ -28,9 +28,13 @@ El original abre el flujo de login de Microsoft mediante un ayudante web (`WebCl
 
 Datos que solo sirven para este juego. Lo que le sirva a otro port va en `../macky-core/docs/sintomas.md`.
 
-- **Ubicación de la copia del usuario:** según `~/Library/Application Support/Steam/steamapps/libraryfolders.vdf`, *Age of Mythology: Retold* (Steam AppID `1934680`, ~36.6 GB) está instalado en `/Volumes/Teban SD/SteamLibrary` (pendiente montar `Teban SD` para correr la Fase 0).
-- **Login Xbox probado (sesión previa):** ver [docs/xbox-login-referencia.md](docs/xbox-login-referencia.md) — contrato `WebClient.exe <url> <targetUrl> <showUrlType>` → `WKWebView` + soporte de filtro por prefijo en `CredEnumerateW` (`advapi32.dll`) para no perder la sesión al reiniciar.
+- **Ubicación de la copia del usuario:** `/Volumes/Teban SD/SteamLibrary/steamapps/common/Age of Mythology Retold` (AppID `1934680`, buildid `23996698`, ~36.6 GB).
+- **Binario cifrado en disco (~65 % de `.text`):** 42 309 de 217 816 funciones en `.pdata` (36.7 MB) tienen entropía ~7.9 bits/byte de fábrica (Authenticode Microsoft íntegro, sin SteamStub). Obliga a vía **híbrida x64** en `macky-core` (descifrado en ejecución + caché ARM64 en disco).
+- **Shaders 100 % DXIL:** 2 964 `.hlslc` en `game/render/ShaderCacheDX12.bar` (28.3 MB, BAR v6 sin compresión): 2 925 SM 6.2 + 39 SM 6.5 (17 con ray query). Cero compilación DXIL en runtime → pre-traducción completa con Metal Shader Converter al instalar.
+- **Login Xbox probado (sesión previa):** ver [docs/xbox-login-referencia.md](docs/xbox-login-referencia.md) — `AoMRT_s.exe` usa `CreateProcessA` sobre `TestWebClient.exe` / `WebClient.exe` (0 referencias a `WebView2Loader.dll`) y lee credenciales solo con `CredEnumerateW` (`prefijo*`), sin `CredReadW`.
+- **Conector Steam:** decisión de Esteban — el puente de `steam_api64.dll` (12 funciones + Steam Input) vive como módulo dentro de `macky-core`, no como repo aparte.
 
 ## Abierto
 
-- **Stack del port:** se decide después de la Fase 0 ([plantilla](../macky-core/docs/plantilla-analisis.md)). Al terminarla, cada dependencia queda con dueño en `macky-core`, `steam-bridge` o `xbox-bridge` (paso 4 de [Juego nuevo](../macky-core/AGENTS.md#juego-nuevo)).
+- **Middleware x64 de terceros:** decidir si **FMOD 2.03.07** se envuelve contra la librería nativa ARM64 de FMOD para macOS (recomendado) o se traduce x64, y cómo resolver **Bink 2** (`bink2w64.dll`) y **PlayFab/Party** (`PlayFabCore`, `PlayFabServices`, `PartyWin`).
+- **Pendientes de ejecución:** confirmar ordinales `101`/`102` de `d3d12.dll`, uso real de `D3D11CreateDevice`/`D3DCompile`, mecanismo de carga de `d3d12_agility/D3D12Core.dll` y carga dinámica de `bink2w64.dll`.

@@ -4,6 +4,7 @@
 - [ ] **Prerrequisito `macky-core` (x64 — fase 2):** expandir `X64HybridExecutor` (UCRT `_initterm_e` / TLS / heap / AVX / `.pdata` unwind / Fibras) hasta alcanzar `WinMain` y el arranque del motor de `AoMRT_s.exe`.
 - [ ] **Prerrequisito `macky-core` (Steam — fase 2):** conectar las 12 funciones de `steam_bridge` a la tabla de imports x64 y bombear `RunFrame` de SteamUtils/SteamInput/Controller.
 - [ ] **Prerrequisito `macky-core` (D3D12):** frontend `d3d12` + `dxgi` sobre `gpu_metal4` + traductor DXIL → Metal Shader Converter.
+- [ ] **Prerrequisito `macky-core` (excepciones x64):** entregar excepciones del invitado a `KiUserExceptionDispatcher` / gancho `Wow64PrepareForException` (`0x143896b99`) y mapear `\\.\GLOBALROOT\Device\HarddiskVolume3\` a `C:\`.
 - [ ] **Fase 1 (Arranque y Shaders):**
   - [ ] Correr prueba masiva `--convert` de los 2 964 DXIL con Apple Metal Shader Converter (requiere instalar `metal-shaderconverter` desde developer.apple.com).
   - [ ] El juego llega al menú principal en el Mac (decidiendo FMOD ARM64 nativo vs x64 y stubs de BugSplat/Aftermath/AGS).
@@ -17,11 +18,12 @@
 ---
 
 ## 🚧 En Progreso
-- [ ] **Syscalls NT directas en `macky-core`:** exportar `Zw*` en el `ntdll.dll` sintético de `X64HybridExecutor` y despachar `syscall` (`0x1438b79cc`, init #15) para atravesar el anti-tamper y llegar a `WinMain` (`0x1401221b0`).
+- [ ] **Familia `printf` en `x64_shims_crt` (`macky-core`):** implementar `__stdio_common_v*printf*` (anchos y angostos) con pruebas; hoy `AoMRT_s.exe` para en `__stdio_common_vswprintf_s` a los 10 382 904 pasos (`0x1410c45cf`, init #15).
 
 ---
 
 ## ✅ Hecho
+- [x] **Syscalls NT directas en `macky-core` (`de728e9`):** `Nt*`/`Zw*` con stubs reales en el `ntdll` sintético, despacho de `syscall` y 52 servicios; el anti-tamper del init #15 pasa (de 7 627 647 a **10 382 904 pasos**, `ctest` 21/21 en verde).
 - [x] Carpeta, plan y archivos de agentes.
 - [x] El reemplazo de WebView2 vive en `xbox-bridge`.
 - [x] Repositorio Git local inicializado (`main`, commits locales).

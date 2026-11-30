@@ -1,15 +1,15 @@
 # aomretold-mac
 
-Primero lee las reglas del org en `../macky-core/AGENTS.md` y el índice de síntomas en `../macky-core/docs/sintomas.md`.
+Primero lee las reglas del org en `../AGENTS.md` y el índice de síntomas en `../macky-core/docs/sintomas.md`.
 
-@../macky-core/AGENTS.md
+@../AGENTS.md
 
 ## Estado
 
 Fase 0 completada ([docs/analisis.md](docs/analisis.md)). Sin código de juego todavía; el plan está en [PLAN.md](PLAN.md) y lo pendiente en [KANBAN.md](KANBAN.md).
 
 - **Juego:** *Age of Mythology: Retold*, versión de Steam (AppID `1934680`, buildid `23996698`, `AoMRT_s.exe` PE32+ x64, motor BANG + RelicLink).
-- **Referencia de comportamiento:** el ejecutable original de Steam ([regla principal](../macky-core/AGENTS.md#regla-principal-fidelidad-al-original)).
+- **Referencia de comportamiento:** el ejecutable original de Steam ([regla principal](../AGENTS.md#regla-principal-fidelidad-al-original)).
 
 ## Cómo trabajamos
 

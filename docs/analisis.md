@@ -62,7 +62,7 @@ Total: **1 354 funciones** de **115 módulos** (`rabin2 -ij`) + 1 módulo en **d
 | Campo | Valor | Evidencia |
 |---|---|---|
 | API | **Direct3D 12** + **DXGI** (principal). Incluye `d3d12_agility/D3D12Core.dll` v1.602.0.0 (mecanismo de carga sin confirmar: el exe no exporta `D3D12SDKVersion`/`D3D12SDKPath`). También importa `d3d11.dll!D3D11CreateDevice` y `d3dcompiler_47.dll!D3DCompile` (uso puntual por confirmar; posiblemente Media Foundation o ImGui) | `rabin2 -ij`, inspección de exports y `d3d12_agility/` |
-| Formato y versión de shaders | **100 % DXIL** (cero DXBC SM5): **2 925 SM 6.2** + **39 SM 6.5** (1 500 PS, 1 108 VS, 334 CS, 10 HS, 10 DS, 2 GS). 17 compute SM 6.5 usan **Raytracing Tier 1.1** (*ray query* inline, denoiser AMD FFX), 36 usan 16-bit nativo y 10 WaveOps. No importa `dxcompiler.dll` | Parser propio sobre `ShaderCacheDX12.bar` (`hlslc.py` / `sfi.py`) |
+| Formato y versión de shaders | **100 % DXIL** (cero DXBC SM5): **2 925 SM 6.2** + **39 SM 6.5** (1 500 PS, 1 108 VS, 334 CS, 10 HS, 10 DS, 2 GS). 17 usan **Raytracing Tier 1.1** (*ray query* inline: **14 CS** del denoiser AMD FFX y **3 PS** de PopcornFX), 36 usan 16-bit nativo y 10 WaveOps. No importa `dxcompiler.dll` | Parser BAR v6 (`tools/prepare_shaders.py`, `shaders/manifest.tsv`) |
 | Dónde están los shaders y cuántos son | **2 964 archivos `.hlslc`** sin comprimir dentro de `game/render/ShaderCacheDX12.bar` (28.3 MB, BAR v6). Caché de usuario en `temp/shader_caches/dx12/` | Parser BAR v6 sobre `game/render/ShaderCacheDX12.bar` |
 | Resoluciones y modos de ventana | Guardados en `%USERPROFILE%\Games\Age of Mythology Retold\temp\GraphicalProfile.xml` (UTF-16, `profile version="15"`) + FSR 2 integrado | Inspección de `temp/GraphicalProfile.xml` y exports `ffxFsr2*` |
 

@@ -16,3 +16,9 @@ dist/
 
 # Herramientas locales
 .claude/
+
+# Shaders extraídos o convertidos (solo en /tmp) y cachés de Python
+*.dxil
+*.hlslc
+*.metallib
+__pycache__/

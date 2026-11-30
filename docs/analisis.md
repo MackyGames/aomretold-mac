@@ -35,7 +35,7 @@ Análisis de solo lectura sobre la copia de Steam del usuario en `/Volumes/Teban
 
 ## 3. DLLs que importa
 
-Total: **1 354 funciones** de **115 módulos** (`rabin2 -ij`) + 1 módulo en **delay-load** (`PartyWin.dll`, 36 funciones).
+Total: **1 318 imports** en **109 módulos** + **36 delay-imports** en `PartyWin.dll` (**1 354 funciones** en **110 módulos**, verificado con `macky::Pe64Image` y `rabin2 -ij`).
 
 | DLL | De quién | Para qué | Funciones o interfaces que usa |
 |---|---|---|---|

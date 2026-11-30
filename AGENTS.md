@@ -30,11 +30,13 @@ Datos que solo sirven para este juego. Lo que le sirva a otro port va en `../mac
 
 - **Ubicación de la copia del usuario:** `/Volumes/Teban SD/SteamLibrary/steamapps/common/Age of Mythology Retold` (AppID `1934680`, buildid `23996698`, ~36.6 GB).
 - **Binario cifrado en disco (~65 % de `.text`):** 42 309 de 217 816 funciones en `.pdata` (36.7 MB) tienen entropía ~7.9 bits/byte de fábrica (Authenticode Microsoft íntegro, sin SteamStub). Obliga a vía **híbrida x64** en `macky-core` (descifrado en ejecución + caché ARM64 en disco).
+- **Arranque real verificado en `X64HybridExecutor` (`macky-core`):** 7 627 647 pasos reales desde `EntryPoint 0x1436f9e70` (motor SIMD SSE..SSE4.2 + AVX 128/256, 2/2 de `_initterm_e`, 14/7 109 de `_initterm`, lee `game.cfg`, `data.bar`, `render.bar`). **`WinMain` está en `0x1401221b0`.** En el inicializador #15 (`0x143709580`) entra al **anti-tamper**, que resuelve exportaciones `Zw*` de `ntdll.dll` recorriendo `PEB->Ldr` y ejecuta una **syscall NT directa** en `0x1438b79cc`.
 - **Shaders 100 % DXIL:** 2 964 `.hlslc` en `game/render/ShaderCacheDX12.bar` (28.3 MB, BAR v6 sin compresión): 2 925 SM 6.2 + 39 SM 6.5 (17 con ray query). Cero compilación DXIL en runtime → pre-traducción completa con Metal Shader Converter al instalar.
 - **Login Xbox probado (sesión previa):** ver [docs/xbox-login-referencia.md](docs/xbox-login-referencia.md) — `AoMRT_s.exe` usa `CreateProcessA` sobre `TestWebClient.exe` / `WebClient.exe` (0 referencias a `WebView2Loader.dll`) y lee credenciales solo con `CredEnumerateW` (`prefijo*`), sin `CredReadW`.
 - **Conector Steam:** decisión de Esteban — el puente de `steam_api64.dll` (12 funciones + Steam Input) vive como módulo dentro de `macky-core`, no como repo aparte.
 
 ## Abierto
 
+- **Syscalls NT directas (`Zw*` en `ntdll.dll` sintético):** el inicializador #15 (`0x143709580` → syscall directa `0x1438b79cc`) necesita tabla de exportaciones `Zw*` en el `ntdll` sintético y despacho de la instrucción `syscall` en `X64HybridExecutor` para atravesar el anti-tamper y llegar a `WinMain` (`0x1401221b0`).
 - **Middleware x64 de terceros:** decidir si **FMOD 2.03.07** se envuelve contra la librería nativa ARM64 de FMOD para macOS (recomendado) o se traduce x64, y cómo resolver **Bink 2** (`bink2w64.dll`) y **PlayFab/Party** (`PlayFabCore`, `PlayFabServices`, `PartyWin`).
 - **Pendientes de ejecución:** confirmar ordinales `101`/`102` de `d3d12.dll`, uso real de `D3D11CreateDevice`/`D3DCompile`, mecanismo de carga de `d3d12_agility/D3D12Core.dll` y carga dinámica de `bink2w64.dll`.

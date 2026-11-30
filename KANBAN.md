@@ -17,7 +17,7 @@
 ---
 
 ## 🚧 En Progreso
-- [ ] Avanzar `X64HybridExecutor` en `macky-core` más allá de `api-ms-win-crt-runtime-l1-1-0.dll!_initterm_e` (shims UCRT/kernel32 x64 + memoria/heap/TLS).
+- [ ] **Syscalls NT directas en `macky-core`:** exportar `Zw*` en el `ntdll.dll` sintético de `X64HybridExecutor` y despachar `syscall` (`0x1438b79cc`, init #15) para atravesar el anti-tamper y llegar a `WinMain` (`0x1401221b0`).
 
 ---
 
@@ -31,5 +31,5 @@
 - [x] **Conector `steam_bridge` en `macky-core`:** implementado en ARM64 nativo sobre `steamclient.dylib` universal de Valve, contrastado contra el desensamblado de `steam_api64.dll` original (`SteamClient021` + `SteamUtils010` + `SteamUser023`, 14 pruebas unitarias) y **validado en vivo** contra Steam abierto (`app=1934680`, `logged_on=1`, `owns=1`).
 - [x] **Cargador PE32+ x64 (`macky::Pe64Image`) en `macky-core`:** secciones, imports 64-bit, delay-imports, exports, `.pdata` (`RUNTIME_FUNCTION`) y TLS; validado contra PE sintético y contra `AoMRT_s.exe` real (`ctest` en verde).
 - [x] **Shims `win32_cred` (`advapi32` `Cred*`) en `macky-core`:** `CredWriteW`, `CredReadW`, `CredEnumerateW` (filtro `prefijo*` sin distinguir mayúsculas + `ERROR_NOT_FOUND`), `CredDeleteW`, `CredFree` y guardado atómico `0600` con `.bak` (`ctest` en verde).
-- [x] **Base `X64HybridExecutor` en `macky-core`:** 16 GPR + `YMM`, memoria guest 64-bit, trampolines IAT, ABI Windows x64; ejecutó los primeros **173 pasos reales de `AoMRT_s.exe`** (`mainCRTStartup` → `__security_init_cookie` → `__scrt_initialize_crt` hasta `_initterm_e`, `ctest` en verde).
+- [x] **`X64HybridExecutor` + `x64_shims_crt` (AVX + ~200 shims UCRT/kernel32) en `macky-core`:** ejecutó **7 627 647 pasos reales de `AoMRT_s.exe`** (608 imports, 2/2 `_initterm_e`, 14/7 109 `_initterm`, lee `game.cfg`/`data.bar`/`render.bar`) hasta la syscall directa del anti-tamper en `0x1438b79cc` (`ctest` 4/4 en verde).
 - [x] **Extractor BAR v6 y manifiesto DXIL (`aomretold-mac`):** `tools/prepare_shaders.py`, `shaders/manifest.tsv` (2 964 shaders deterministas) y `tests/test_prepare_shaders.py` (14/14 en verde).

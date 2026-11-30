@@ -13,6 +13,7 @@
   - [ ] Validar persistencia de sesión Xbox con `CredEnumerateW` (`prefijo*`).
 - [ ] **Fase 3 (Juego):** partida contra la IA completa, audio FMOD, entrada teclado/ratón/Steam Input y cinemáticas.
 - [ ] **Fase 4 (Empaquetado):** `Age of Mythology Retold.app` autónomo y firmado.
+- [ ] **Pipeline Xbox PC / Microsoft Store (seguimiento):** vigilar [`xodus-gaming/xodus`](https://github.com/xodus-gaming/xodus) (y `xgameruntime`) desde `xbox-bridge` para soportar también la edición de Xbox PC / Game Pass (paquetes MSIXVC + GDK) además de la de Steam.
 
 ---
 

@@ -18,11 +18,12 @@
 ---
 
 ## 🚧 En Progreso
-- [ ] **Familia `printf` en `x64_shims_crt` (`macky-core`):** implementar `__stdio_common_v*printf*` (anchos y angostos) con pruebas; hoy `AoMRT_s.exe` para en `__stdio_common_vswprintf_s` a los 10 382 904 pasos (`0x1410c45cf`, init #15).
+- [ ] **E/S de archivos NT en `macky-core`:** `RtlDosPathNameToNtPathName_U` + `NtCreateFile`/`NtReadFile` en el `ntdll` sintético y mapeo `\Device\HarddiskVolume3\` → ruta del host; hoy `AoMRT_s.exe` llama a NULL en `0x14389bc08` a los 11 510 806 pasos.
 
 ---
 
 ## ✅ Hecho
+- [x] **Familia `printf` UCRT en `macky-core` (`21bbd7e`, rama `x64-printf-shims`):** formateador único angosto/ancho y 14 puntos de entrada `__stdio_common_v*printf*` con ~260 casos de prueba (de 10 382 904 a **11 510 806 pasos**, `ctest` 21/21).
 - [x] **Syscalls NT directas en `macky-core` (`de728e9`):** `Nt*`/`Zw*` con stubs reales en el `ntdll` sintético, despacho de `syscall` y 52 servicios; el anti-tamper del init #15 pasa (de 7 627 647 a **10 382 904 pasos**, `ctest` 21/21 en verde).
 - [x] Carpeta, plan y archivos de agentes.
 - [x] El reemplazo de WebView2 vive en `xbox-bridge`.

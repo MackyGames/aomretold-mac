@@ -19,11 +19,12 @@
 ---
 
 ## 🚧 En Progreso
-- [ ] **Aleatoriedad en `macky-core`:** `SystemFunction036` (`RtlGenRandom`), `BCryptGenRandom` y afines; hoy `AoMRT_s.exe` para ahí a los 13 092 908 pasos (`0x143923601`).
+- [ ] **Entrega de excepciones x64 en `macky-core`:** `#UD`/access violation → `KiUserExceptionDispatcher` → gancho `Wow64PrepareForException` (`0x143896b99`) y manejadores vectorizados; hoy `AoMRT_s.exe` para en `0x143778d44` (función cifrada) a los 272 915 949 pasos.
 
 ---
 
 ## ✅ Hecho
+- [x] **Aleatoriedad en `macky-core` (`35b003d`):** `RtlGenRandom`, `BCryptGenRandom`, `CryptGenRandom`, `ProcessPrng`, `rand_s` (real por defecto, semilla en pruebas) y arreglo de `VirtualAlloc(NULL)` (de 13 092 908 a **272 915 949 pasos**, `ctest` 24/24).
 - [x] **Prueba masiva de shaders con Metal Shader Converter 4.0.3:** `prepare_shaders.py` apunta a macOS 15 y agrupa causas; **422/2 964** convierten y los 2 542 restantes fallan solo por falta de root signature (no viene embebida en los `.hlslc`).
 - [x] **Familia `SYSTEMTIME`/`FILETIME` y zona horaria en `macky-core` (`c74f5ba`):** reloj único anclado a la hora real del host; el chequeo de reloj del anti-tamper contra `athens.dat` pasa (de 12 019 855 a **13 092 908 pasos**, `ctest` 23/23).
 - [x] **E/S de archivos NT en `macky-core` (`1e71383`):** traducción de rutas única (`GuestPathMap`) para Win32 y NT, `RtlDosPathNameToNtPathName_U`, `NtCreateFile`/`NtOpenFile`/`NtReadFile`/`NtQueryInformationFile` y secciones sobre archivo, solo lectura (de 11 510 806 a **12 019 855 pasos**, `ctest` 22/22).

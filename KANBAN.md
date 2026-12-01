@@ -4,7 +4,7 @@
 - [ ] **Prerrequisito `macky-core` (x64 — fase 2):** expandir `X64HybridExecutor` (UCRT `_initterm_e` / TLS / heap / AVX / `.pdata` unwind / Fibras) hasta alcanzar `WinMain` y el arranque del motor de `AoMRT_s.exe`.
 - [ ] **Prerrequisito `macky-core` (Steam — fase 2):** conectar las 12 funciones de `steam_bridge` a la tabla de imports x64 y bombear `RunFrame` de SteamUtils/SteamInput/Controller.
   - **Corrección (estudio de Steam, `macky-core` `fe65693`):** `steam_bridge` le entrega al juego punteros de interfaz arm64 que el código x64 no puede llamar y pasa callbacks sin convertir (pack(4) en Mac vs pack(8) en Windows). Recomendado, como Proton: el `steam_api64.dll` original corre traducido y `macky-core` implementa las 7 exportaciones de `steamclient64.dll`. `SteamAppId` solo va al proceso del juego: si `TestWebClient.exe` lo hereda, el arranque falla con `AppError_16`.
-- [ ] **Prerrequisito `macky-core` (D3D12):** frontend `d3d12` + `dxgi` sobre `gpu_metal4` + traductor DXIL → Metal Shader Converter.
+- [x] **Prerrequisito `macky-core` (D3D12), primera rebanada (`62347b2`, sesión de `macky-core`):** puente COM x64 de `d3d12.dll`/`dxgi.dll` (ordinales 101/102, factory hasta 6, swapchain hasta 3, device, colas, fence, command list básica) y MSC integrado: root signature `RTS0` → 1.1 → `IRRootSignatureCreateFromDescriptor` al crear el PSO, con caché de traducción en disco. **Próximo bloqueo esperado:** `CheckFeatureSupport` de `OPTIONS`/`OPTIONS5` (el juego aborta si fallan). Pendiente: prewarm de pipelines y `MTLBinaryArchive` según NX2Apple (lista por usuario, archives pequeños con `.keys`).
 - [ ] **Prerrequisito `macky-core` (excepciones x64):** entregar excepciones del invitado a `KiUserExceptionDispatcher` / gancho `Wow64PrepareForException` (`0x143896b99`) y mapear `\\.\GLOBALROOT\Device\HarddiskVolume3\` a `C:\`.
 - [ ] **Fase 1 (Arranque y Shaders):**
   - [ ] **Root signature global del motor:** obtenerla (puente D3D12 de `macky-core` en ejecución, o ingeniería inversa de `createRootSignature`) en el JSON de MSC, y reconvertir los 2 542 shaders bindless con `tools/prepare_shaders.py --root-signature`.
@@ -13,7 +13,7 @@
   - [ ] Integrar `WKWebView` (`xbox-bridge`) interceptando `CreateProcessA` sobre `TestWebClient.exe` / `WebClient.exe`, basado en `docs/xbox-login-referencia.md`.
   - [ ] Conectar `win32_cred` (`CredEnumerateW` con filtro `prefijo*`) a los imports x64 de `api-ms-win-security-credentials-l1-1-0.dll` y validar persistencia de sesión Xbox.
 - [ ] **Fase 3 (Juego):** partida contra la IA completa, audio FMOD, entrada teclado/ratón/Steam Input y cinemáticas.
-- [ ] **Fase 4 (Empaquetado):** `Age of Mythology Retold.app` autónomo y firmado.
+- [ ] **Fase 4 (Empaquetado):** `Age of Mythology Retold.app` autónomo y firmado (incluye `libmetalirconverter.dylib` en `Frameworks/`).
 - [ ] **Pipeline Xbox PC / Microsoft Store (seguimiento):** vigilar [`xodus-gaming/xodus`](https://github.com/xodus-gaming/xodus) (y `xgameruntime`) desde `xbox-bridge` para soportar también la edición de Xbox PC / Game Pass (paquetes MSIXVC + GDK) además de la de Steam.
 
 ---

@@ -3,6 +3,7 @@
 ## 📋 Ideas / Backlog
 - [ ] **Prerrequisito `macky-core` (x64 — fase 2):** expandir `X64HybridExecutor` (UCRT `_initterm_e` / TLS / heap / AVX / `.pdata` unwind / Fibras) hasta alcanzar `WinMain` y el arranque del motor de `AoMRT_s.exe`.
 - [ ] **Prerrequisito `macky-core` (Steam — fase 2):** conectar las 12 funciones de `steam_bridge` a la tabla de imports x64 y bombear `RunFrame` de SteamUtils/SteamInput/Controller.
+  - **Corrección (estudio de Steam, `macky-core` `fe65693`):** `steam_bridge` le entrega al juego punteros de interfaz arm64 que el código x64 no puede llamar y pasa callbacks sin convertir (pack(4) en Mac vs pack(8) en Windows). Recomendado, como Proton: el `steam_api64.dll` original corre traducido y `macky-core` implementa las 7 exportaciones de `steamclient64.dll`. `SteamAppId` solo va al proceso del juego: si `TestWebClient.exe` lo hereda, el arranque falla con `AppError_16`.
 - [ ] **Prerrequisito `macky-core` (D3D12):** frontend `d3d12` + `dxgi` sobre `gpu_metal4` + traductor DXIL → Metal Shader Converter.
 - [ ] **Prerrequisito `macky-core` (excepciones x64):** entregar excepciones del invitado a `KiUserExceptionDispatcher` / gancho `Wow64PrepareForException` (`0x143896b99`) y mapear `\\.\GLOBALROOT\Device\HarddiskVolume3\` a `C:\`.
 - [ ] **Fase 1 (Arranque y Shaders):**

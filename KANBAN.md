@@ -6,7 +6,7 @@
 - [ ] **Prerrequisito `macky-core` (D3D12):** frontend `d3d12` + `dxgi` sobre `gpu_metal4` + traductor DXIL → Metal Shader Converter.
 - [ ] **Prerrequisito `macky-core` (excepciones x64):** entregar excepciones del invitado a `KiUserExceptionDispatcher` / gancho `Wow64PrepareForException` (`0x143896b99`) y mapear `\\.\GLOBALROOT\Device\HarddiskVolume3\` a `C:\`.
 - [ ] **Fase 1 (Arranque y Shaders):**
-  - [ ] Correr prueba masiva `--convert` de los 2 964 DXIL con Apple Metal Shader Converter (requiere instalar `metal-shaderconverter` desde developer.apple.com).
+  - [ ] **Root signature global del motor:** obtenerla (puente D3D12 de `macky-core` en ejecución, o ingeniería inversa de `createRootSignature`) en el JSON de MSC, y reconvertir los 2 542 shaders bindless con `tools/prepare_shaders.py --root-signature`.
   - [ ] El juego llega al menú principal en el Mac (decidiendo FMOD ARM64 nativo vs x64 y stubs de BugSplat/Aftermath/AGS).
 - [ ] **Fase 2 (Cuenta):**
   - [ ] Integrar `WKWebView` (`xbox-bridge`) interceptando `CreateProcessA` sobre `TestWebClient.exe` / `WebClient.exe`, basado en `docs/xbox-login-referencia.md`.
@@ -23,6 +23,7 @@
 ---
 
 ## ✅ Hecho
+- [x] **Prueba masiva de shaders con Metal Shader Converter 4.0.3:** `prepare_shaders.py` apunta a macOS 15 y agrupa causas; **422/2 964** convierten y los 2 542 restantes fallan solo por falta de root signature (no viene embebida en los `.hlslc`).
 - [x] **Familia `SYSTEMTIME`/`FILETIME` y zona horaria en `macky-core` (`c74f5ba`):** reloj único anclado a la hora real del host; el chequeo de reloj del anti-tamper contra `athens.dat` pasa (de 12 019 855 a **13 092 908 pasos**, `ctest` 23/23).
 - [x] **E/S de archivos NT en `macky-core` (`1e71383`):** traducción de rutas única (`GuestPathMap`) para Win32 y NT, `RtlDosPathNameToNtPathName_U`, `NtCreateFile`/`NtOpenFile`/`NtReadFile`/`NtQueryInformationFile` y secciones sobre archivo, solo lectura (de 11 510 806 a **12 019 855 pasos**, `ctest` 22/22).
 - [x] **Familia `printf` UCRT en `macky-core` (`a3f0ec4`):** formateador único angosto/ancho y 14 puntos de entrada `__stdio_common_v*printf*` con ~260 casos de prueba (de 10 382 904 a **11 510 806 pasos**, `ctest` 22/22).

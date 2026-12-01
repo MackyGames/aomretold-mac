@@ -53,8 +53,10 @@ Formato .hlslc v7 (cabecera propia del motor + DXBC):
 from __future__ import annotations
 
 import argparse
+import collections
 import hashlib
 import os
+import re
 import shutil
 import struct
 import subprocess
@@ -411,19 +413,40 @@ def find_msc(explicit: str | None) -> str | None:
     return next((p for p in MSC_STANDARD_PATHS if os.access(p, os.X_OK)), None)
 
 
-def _convert_one(msc: str, src: Path, dst: Path) -> tuple[bool, str]:
+# macOS 15 es el mínimo que acepta MSC 4.x para texturas globallycoherent
+# (dx.op.atomicBinOp sobre UAV); con el destino por defecto fallan.
+DEFAULT_MIN_OS = "15.0.0"
+
+
+def msc_command(msc: str, src: Path, dst: Path, min_os: str,
+                root_signature: Path | None = None) -> list[str]:
+    cmd = [msc, str(src), "-o", str(dst), f"--minimum-os-build-version={min_os}"]
+    if root_signature:
+        cmd.append(f"--root-signature={root_signature}")
+    return cmd
+
+
+def failure_reason(output: str, returncode: int) -> str:
+    """Última línea útil de MSC: la final siempre es "Compilation failed"."""
+    lines = [l.strip() for l in output.strip().splitlines()
+             if l.strip() and l.strip() != "Compilation failed"]
+    return lines[-1] if lines else f"código {returncode}"
+
+
+def _convert_one(msc: str, src: Path, dst: Path, min_os: str = DEFAULT_MIN_OS,
+                 root_signature: Path | None = None) -> tuple[bool, str]:
     dst.parent.mkdir(parents=True, exist_ok=True)
     try:
-        proc = subprocess.run([msc, str(src), "-o", str(dst)],
+        proc = subprocess.run(msc_command(msc, src, dst, min_os, root_signature),
                               capture_output=True, text=True, timeout=300)
     except subprocess.TimeoutExpired:
         return False, "timeout"
     ok = proc.returncode == 0 and dst.is_file()
-    msg = (proc.stderr or proc.stdout).strip().splitlines()
-    return ok, msg[-1] if msg else f"código {proc.returncode}"
+    return ok, "" if ok else failure_reason(proc.stderr or proc.stdout, proc.returncode)
 
 
-def convert(in_dir: Path, out_dir: Path, msc: str, jobs: int) -> int:
+def convert(in_dir: Path, out_dir: Path, msc: str, jobs: int,
+            min_os: str = DEFAULT_MIN_OS, root_signature: Path | None = None) -> int:
     sources = sorted(in_dir.rglob("*.dxil"))
     if not sources:
         print(f"No hay archivos .dxil en {in_dir}. Corre antes --extract.", file=sys.stderr)
@@ -432,7 +455,7 @@ def convert(in_dir: Path, out_dir: Path, msc: str, jobs: int) -> int:
 
     def job(src: Path) -> tuple[Path, bool, str]:
         dst = out_dir / src.relative_to(in_dir).with_suffix(".metallib")
-        return (src, *_convert_one(msc, src, dst))
+        return (src, *_convert_one(msc, src, dst, min_os, root_signature))
 
     with ThreadPoolExecutor(max_workers=jobs) as pool:
         results = list(pool.map(job, sources))
@@ -445,6 +468,10 @@ def convert(in_dir: Path, out_dir: Path, msc: str, jobs: int) -> int:
         for src, ok, msg in group:
             if not ok:
                 print(f"  FALLO {src.relative_to(in_dir)}: {msg}")
+    reasons = collections.Counter(re.sub(r'"[^"]*"', '"…"', msg)
+                                  for _, ok, msg in results if not ok)
+    for reason, count in reasons.most_common():
+        print(f"causa ({count}): {reason}")
     total_ok = sum(1 for _, ok, _ in results if ok)
     print(f"total: {total_ok}/{len(results)}")
     return 0 if total_ok == len(results) else 1
@@ -459,6 +486,10 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--out-metallib", type=Path, metavar="DIR_OUT")
     ap.add_argument("--msc-bin", help="ruta explícita a metal-shaderconverter")
     ap.add_argument("--jobs", type=int, default=os.cpu_count() or 4)
+    ap.add_argument("--min-os", default=DEFAULT_MIN_OS,
+                    help=f"--minimum-os-build-version de MSC (por defecto {DEFAULT_MIN_OS})")
+    ap.add_argument("--root-signature", type=Path, metavar="RS.json",
+                    help="root signature en JSON para los shaders con arreglos sin límite")
     args = ap.parse_args(argv)
 
     if not (args.manifest or args.extract or args.convert):
@@ -483,7 +514,8 @@ def main(argv: list[str] | None = None) -> int:
         if not msc:
             print(MSC_INSTALL_HELP, file=sys.stderr)
             return 3
-        return convert(args.convert, args.out_metallib, msc, args.jobs)
+        return convert(args.convert, args.out_metallib, msc, args.jobs,
+                       args.min_os, args.root_signature)
     return 0
 
 

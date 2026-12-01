@@ -180,5 +180,24 @@ class SyntheticBarTest(unittest.TestCase):
             self.assertIn("developer.apple.com/metal/shader-converter", err.getvalue())
 
 
+class MscCommandTest(unittest.TestCase):
+    def test_default_targets_macos15(self):
+        cmd = ps.msc_command("msc", Path("a.dxil"), Path("a.metallib"), ps.DEFAULT_MIN_OS)
+        self.assertEqual(cmd, ["msc", "a.dxil", "-o", "a.metallib",
+                               "--minimum-os-build-version=15.0.0"])
+
+    def test_root_signature_is_passed(self):
+        cmd = ps.msc_command("msc", Path("a.dxil"), Path("a.metallib"), "15.0.0",
+                             Path("rs.json"))
+        self.assertEqual(cmd[-1], "--root-signature=rs.json")
+
+    def test_failure_reason_skips_generic_last_line(self):
+        out = "Unbounded arrays require specifying a root signature\nCompilation failed\n"
+        self.assertEqual(ps.failure_reason(out, 1),
+                         "Unbounded arrays require specifying a root signature")
+        self.assertEqual(ps.failure_reason("Compilation failed\n", 7), "código 7")
+        self.assertEqual(ps.failure_reason("", 2), "código 2")
+
+
 if __name__ == "__main__":
     unittest.main()

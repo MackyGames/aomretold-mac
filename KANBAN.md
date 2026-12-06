@@ -14,7 +14,11 @@
   - [ ] Conectar `win32_cred` (`CredEnumerateW` con filtro `prefijo*`) a los imports x64 de `api-ms-win-security-credentials-l1-1-0.dll` y validar persistencia de sesión Xbox.
 - [ ] **Fase 3 (Juego):** partida contra la IA completa, audio FMOD, entrada teclado/ratón/Steam Input y cinemáticas.
 - [ ] **Fase 4 (Empaquetado):** `Age of Mythology Retold.app` autónomo y firmado (incluye `libmetalirconverter.dylib` en `Frameworks/`).
-- [ ] **Pipeline Xbox PC / Microsoft Store (seguimiento):** vigilar [`xodus-gaming/xodus`](https://github.com/xodus-gaming/xodus) (y `xgameruntime`) desde `xbox-bridge` para soportar también la edición de Xbox PC / Game Pass (paquetes MSIXVC + GDK) además de la de Steam.
+- [ ] **Edición Microsoft Store / Game Pass (decidido por Esteban, 2026-12-06):** soportarla además de la de Steam, en el mismo `.app`. Pasos:
+  - [ ] Fase 0 de esa edición: conseguir la copia del usuario y llenar su análisis aparte (ejecutable, hash, imports, GDK/`xgameruntime`, DRM). Puede ser otro `.exe` que `AoMRT_s.exe`; no se asume nada.
+  - [ ] Descarga y descifrado del paquete MSIXVC con la licencia del usuario (`xodus`), en `xbox-bridge`.
+  - [ ] Licencia, propiedad y servicios que pida el juego a `xgameruntime` (tokens XSTS de título, licencia por arranque, add-ons), con login real. Insumo: `../macky-core/docs/metalhorizon-estudio.md`.
+  - [ ] Detectar la tienda por la copia (Steam o Store) y elegir el puente; `steam_bridge` solo en la de Steam.
 
 ---
 

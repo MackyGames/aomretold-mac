@@ -1,6 +1,6 @@
 # aomretold-mac — Plan de Arquitectura
 
-Port nativo para macOS en Apple Silicon (ARM64) de *Age of Mythology: Retold*, versión de Steam, a partir de la copia del usuario.
+Port nativo para macOS en Apple Silicon (ARM64) de *Age of Mythology: Retold*, versiones de Steam y de Microsoft Store / Game Pass, a partir de la copia del usuario.
 
 ---
 
@@ -10,7 +10,8 @@ Entregar un `Age of Mythology Retold.app` que arranque con la cuenta de Steam de
 ---
 
 ## 🧱 Dependencias del ecosistema
-* **`steam-bridge`:** validar la propiedad del juego con el cliente de Steam para macOS.
+* **`steam-bridge`:** validar la propiedad del juego con el cliente de Steam para macOS (edición de Steam).
+* **Edición Microsoft Store / Game Pass (decidido 2026-12-06):** `xbox-bridge` descarga y descifra el paquete MSIXVC con la licencia del usuario y cubre `xgameruntime`; su ejecutable se analiza aparte.
 * **`xbox-bridge`:** el original usa Edge WebView2 para la ventana de login de Microsoft. `xbox-bridge` lo reemplaza con una vista web de macOS, y también cubre los servicios de Xbox que use el juego.
 * **`macky-core`:** solo si el juego termina pasando por la capa Win32 / DirectX. Por confirmar después del análisis.
 

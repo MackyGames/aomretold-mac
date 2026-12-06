@@ -8,6 +8,7 @@ Primero lee las reglas del org en `../AGENTS.md` y el índice de síntomas en `.
 
 Fase 0 completada ([docs/analisis.md](docs/analisis.md)). Sin código de juego todavía; el plan está en [PLAN.md](PLAN.md) y lo pendiente en [KANBAN.md](KANBAN.md).
 
+- **Ediciones:** Steam (analizada) y Microsoft Store / Game Pass (decidido 2026-12-06, por analizar).
 - **Juego:** *Age of Mythology: Retold*, versión de Steam (AppID `1934680`, buildid `23996698`, `AoMRT_s.exe` PE32+ x64, motor BANG + RelicLink).
 - **Referencia de comportamiento:** el ejecutable original de Steam ([regla principal](../AGENTS.md#regla-principal-fidelidad-al-original)).
 

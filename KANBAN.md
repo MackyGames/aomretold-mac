@@ -8,6 +8,7 @@
 - [ ] **Prerrequisito `macky-core` (excepciones x64):** entregar excepciones del invitado a `KiUserExceptionDispatcher` / gancho `Wow64PrepareForException` (`0x143896b99`) y mapear `\\.\GLOBALROOT\Device\HarddiskVolume3\` a `C:\`.
 - [ ] **Fase 1 (Arranque y Shaders):**
   - [ ] **Root signature global del motor:** obtenerla (puente D3D12 de `macky-core` en ejecución, o ingeniería inversa de `createRootSignature`) en el JSON de MSC, y reconvertir los 2 542 shaders bindless con `tools/prepare_shaders.py --root-signature`.
+  - [ ] **"Preparando el juego" con `macky::prep`:** cuando exista el launcher de AoM, leer `ShaderCacheDX12.bar` con `macky::formats::Bar`/`ParseDxbc`/`ParseHlslc` y traducir con `PrepareDxil` (guía: `macky-core/docs/preparacion-y-cache.md`); `tools/prepare_shaders.py` queda solo como herramienta de desarrollo.
   - [ ] El juego llega al menú principal en el Mac (decidiendo FMOD ARM64 nativo vs x64 y stubs de BugSplat/Aftermath/AGS).
 - [ ] **Fase 2 (Cuenta):**
   - [ ] Integrar `WKWebView` (`xbox-bridge`) interceptando `CreateProcessA` sobre `TestWebClient.exe` / `WebClient.exe`, basado en `docs/xbox-login-referencia.md`.

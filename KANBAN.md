@@ -9,6 +9,7 @@
   - [ ] **Root signature global del motor:** obtenerla (puente D3D12 de `macky-core` en ejecución, o ingeniería inversa de `createRootSignature`) en el JSON de MSC, y reconvertir los 2 542 shaders bindless con `tools/prepare_shaders.py --root-signature`.
   - [ ] **"Preparando el juego" con `macky::prep`:** cuando exista el launcher de AoM, leer `ShaderCacheDX12.bar` con `macky::formats::Bar`/`ParseDxbc`/`ParseHlslc` y traducir con `PrepareDxil` (guía: `macky-core/docs/preparacion-y-cache.md`); `tools/prepare_shaders.py` queda solo como herramienta de desarrollo.
   - [ ] El juego llega al menú principal en el Mac (decidiendo FMOD ARM64 nativo vs x64 y stubs de BugSplat/Aftermath/AGS).
+  - [ ] **Ajuste fino de memoria de video y resolución (cuando el juego corra):** varias pruebas con distintas configuraciones de memoria (`MACKY_DXGI_DEDICATED_MB` y RAM simulada) y resolución para fijar los umbrales reales de texturas Media/Alta, el Budget en vivo y la resolución por defecto; parte de la recomendación provisional de [docs/vram-analisis.md](docs/vram-analisis.md) (§6, §6b y §7). Decisión de Esteban: se ajusta midiendo, no antes.
 - [ ] **Fase 2 (Cuenta):**
   - [ ] Integrar `WKWebView` (`xbox-bridge`) interceptando `CreateProcessA` sobre `TestWebClient.exe` / `WebClient.exe`, basado en `docs/xbox-login-referencia.md`.
   - [ ] Conectar `win32_cred` (`CredEnumerateW` con filtro `prefijo*`) a los imports x64 de `api-ms-win-security-credentials-l1-1-0.dll` y validar persistencia de sesión Xbox.
@@ -28,6 +29,8 @@
 ---
 
 ## ✅ Hecho
+- [x] **Análisis de memoria de video y resolución para AoM ([docs/vram-analisis.md](docs/vram-analisis.md)):** recomendación provisional enviada a `macky-core` (Dedicated = RAM − 8 GiB entre 2 y 16 GiB, Budget dinámico, todo LOCAL en UMA; resolución nativa del panel con la escala de render/FSR 2 del juego). Se ajusta con pruebas cuando el juego corra.
+- [x] **Puente D3D12 de `macky-core`, lote 3 (`d257e61`):** heaps, placed, footprints, `CopyTextureRegion`/`CopyResource`, BC1-BC7; quedan los cinco lotes del primer cuadro.
 - [x] **Entrega de excepciones x64 en `macky-core` (`2bc014f`):** `KiUserExceptionDispatcher` real, gancho `Wow64PrepareForException`, VEH/SEH/`.pdata`, `NtContinue`; el anti-tamper descifra sus funciones por `#UD` (de 272 915 949 a **273 179 125 pasos**, `ctest` 45/45 en las tres variantes).
 - [x] **Puente D3D12 de `macky-core`, lotes 1, 2, 4 y 5 (`f8d0bea`, `8576edb`, `4bcf042`, `b07e1f4`):** `CheckFeatureSupport` completo, DXGI Adapter/Output/SwapChain4, D3DKMT en `gdi32`/`win32u`, compute, `ExecuteIndirect`, fences y timestamps. Riesgo: sin `libmetalirconverter.dylib` en `Frameworks/` el SHADER_MODEL baja a 5.1 y AoM aborta.
 - [x] **Aleatoriedad en `macky-core` (`35b003d`):** `RtlGenRandom`, `BCryptGenRandom`, `CryptGenRandom`, `ProcessPrng`, `rand_s` (real por defecto, semilla en pruebas) y arreglo de `VirtualAlloc(NULL)` (de 13 092 908 a **272 915 949 pasos**, `ctest` 24/24).

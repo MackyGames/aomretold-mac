@@ -137,6 +137,90 @@ Valores en GiB. `WS` medido donde se indica; el resto es estimado (~3/4 de la RA
 
 Diferencia con el valor provisional (RAM/2): en 16 GB da lo mismo (8 GiB). En 24 GB sube de 12 a 16. Desde 32 GB la dedicada queda en 16 en vez de crecer sin tope. En 8 GB baja de 4 a 2, para que no se elija Alto donde no cabe. El cambio grande está en `QueryVideoMemoryInfo`: LOCAL = todo el pool UMA y NON_LOCAL = 0.
 
+## 6b. Resolución: qué pantalla debe ver AoM
+
+Hoy `IDXGIOutput` reporta los modos nativos de la pantalla (por ejemplo 3600×2338 en el MacBook Pro de 14"). En Sims 2 la regla es "escritorio virtual = ventana, con el aspecto de su pantalla".
+
+### Qué hace el juego
+
+- **Solo hay ventana o ventana sin bordes, no pantalla completa exclusiva.** [C]
+  - `Settings.xaml:1183-1189` (`DisplayModeDropdown`) tiene solo `STR_SW_WINDOWED` (0) y `STR_SW_BORDERLESS` (1), ligados a `Options.OptionGrfxWindowMode`.
+  - Por defecto es `optiongrfxwindowmode = 1`, sin bordes (`DefaultProfile.xml:51`).
+  - El exe no importa `ChangeDisplaySettings*` ni `EnumDisplaySettings*`: nunca cambia el modo del escritorio. [C, por ausencia en la tabla de imports]
+- **Tamaño de la ventana sin bordes.**
+  - Importa `MonitorFromWindow`, `GetMonitorInfoW`, `GetDpiForMonitor`, `SetProcessDpiAwareness`, `GetClientRect`, `SetWindowPos` y `AdjustWindowRect(Ex)` (`0x05087ada`, `0x05087aee`, `0x0429b188`, `0x0429b0f8`). [C]
+  - Deja de lado el `optiongrfxres = "1024 x 768"` del perfil (`DefaultProfile.xml:50`), que solo aplica en modo ventana. [S]
+  - **[S]** En modo sin bordes, la ventana toma el rectángulo del monitor (`rcMonitor`) en píxeles físicos, porque se declara consciente de DPI. La resolución por defecto es entonces **la del escritorio actual**, no la más alta de la lista ni un preset.
+- **La lista de tamaños solo existe en modo ventana.** `WindowSize` (`AvailableWindowSizes`, `Settings.xaml:1192-1210`) solo es visible cuando `IsWindowedMode` es verdadero. [C] [S] La lista sale de los modos de `IDXGIOutput::GetDisplayModeList` o de tamaños menores que el monitor. Hay que confirmarlo con el log de `EnumOutputs`.
+- **Escala de render.**
+  - Hay un combo `ResolutionScale` (`AvailableResolutionScales`, `Settings.xaml:1213-1239`). Queda deshabilitado si el antialiasing es FSR. [C]
+  - El perfil trae `OptionGrfxResolutionScale = 1.0` y `OptionGrfxSuperSample = 1.0`, con supermuestreo aparte (`DefaultProfile.xml:159-160`). [C]
+- **Escaladores.**
+  - **FSR 2:** el antialiasing ofrece Ninguno, FXAA, TAA y FSR (`Settings.xaml:1548-1568`), con calidades Calidad, Balanceado, Rendimiento y Ultra Rendimiento (`:1645-1652`). El exe lleva FSR 2 enlazado estático: `ffxFsr2ContextCreate`, `ffxFsr2GetRenderResolutionFromQualityMode`, `ffxFsr2GetInterfaceDX12` (`0x05082064`-`0x0508215d`). [C]
+  - **DLSS:** está comentado en el XAML ("DISABLED until we have time to implement it", `:1561-1566`) y no se instala `nvngx`. [C]
+  - **XeSS:** no aparece. [C]
+  - **Por defecto:** `OptionAntiAliasing = 0` (sin antialiasing), `OptionFSR = true` y `OptionFSRQuality = 0` (`DefaultProfile.xml:204,220-221`). [C]
+- **UI.**
+  - Hay una UI 4K con `UI4K.bar` y `UITextureCache4K.bar`, que se activa con `IsUltraHDAssetsAvailable` / `OptionEnableUltraHDUIAssets`, más `OptionUIHudScale` (`DefaultProfile.xml:70,175`). [C]
+  - [S] La UI (Noesis) se dibuja a la resolución de salida. La escala de render y FSR solo bajan la escena 3D.
+
+### Cómo se combina con la VRAM
+
+[S] Los render targets crecen con los píxeles de render. Con un G-buffer, TAA/FSR 2 y postproceso, unos 100-150 bytes por píxel dan estas cifras:
+
+| Pantalla | Píxeles | Render targets |
+|---|---|---|
+| 3024×1964 | 5,9 MP | ~0,6-0,9 GB |
+| 3456×2234 | 7,7 MP | ~0,8-1,2 GB |
+| 3840×2160 | 8,3 MP | ~0,8-1,2 GB |
+| 5120×2880 | 14,7 MP | ~1,5-2,2 GB |
+
+Las texturas no dependen de la resolución, salvo la UI 4K. ComputerBase pone el techo en ≤ 8 GB en 4K sin ray tracing (§2).
+
+Todo cabe en la dedicada de §6 en cualquier Mac de 16 GB o más. En 8 GB, una pantalla 5K a escala 1.0 se come la mitad del piso de 2 GiB. En Apple Silicon el límite real a esas resoluciones es el rendimiento de la GPU, no la memoria. Para eso el juego ya trae su propia escala de render y FSR 2.
+
+### Recomendación
+
+**El escritorio virtual de Windows es la pantalla donde está la ventana, a la resolución nativa del panel en píxeles.**
+
+- **Modo actual**, que es el mismo valor en `IDXGIOutput::GetDesc`, en `DesktopCoordinates` y en el `rcMonitor` de `GetMonitorInfoW`: el modo nativo del panel en píxeles (`CGDisplayMode` nativo, `pixelWidth` × `pixelHeight`).
+  - No el backing store escalado de macOS: 3600×2338 en "Más espacio" del 14" es más grande que el panel de 3024×1964 y se renderiza para luego reducirse.
+  - Tampoco la resolución en puntos.
+- **`GetDpiForMonitor`:** 96 × `backingScaleFactor`, o sea 192 en Retina, para que la UI y el `OptionUIHudScale` escalen como en un portátil de Windows con 200 %.
+- **Lista de modos** (`GetDisplayModeList`):
+  - Primero el nativo.
+  - Después los modos HiDPI y escalados que macOS ofrece para esa pantalla, en píxeles, con el aspecto del panel, de mayor a menor.
+  - Más 1920×1080 y 1280×720, solo si el aspecto es 16:9.
+  - Todo a la frecuencia real (60/120 Hz ProMotion).
+  - Nada mayor que el nativo.
+
+  Esa lista solo alimenta los tamaños del modo ventana.
+- **El juego no recibe ningún modo "rebajado" para ganar rendimiento.** La palanca es la escala de render o FSR 2 del propio menú, que deja la UI nítida a resolución nativa y baja solo la escena 3D. Eso es fidelidad al original. Mentir con la resolución del escritorio dejaría la UI borrosa y a Noesis con otro aspecto.
+- **Modo ventana:** igual que la regla de Sims 2, la ventana de macOS es el "monitor" en tamaño de cliente, y el escritorio virtual conserva el aspecto de la pantalla.
+
+| Pantalla | Modo actual reportado | Lista (de mayor a menor) | Sugerencia en el menú del juego (no se fuerza) |
+|---|---|---|---|
+| MacBook Pro 14" (panel 3024×1964, 120 Hz) | 3024×1964 | 3024×1964, 2560×1662\*, 2048×1330\*, 1512×982 | FSR 2 Calidad o escala ~0,75 |
+| MacBook Pro 16" (panel 3456×2234, 120 Hz) | 3456×2234 | 3456×2234, 2992×1934\*, 2560×1654\*, 1728×1117 | FSR 2 Calidad o Balanceado |
+| Monitor 4K (3840×2160) | 3840×2160 | 3840×2160, 2560×1440, 1920×1080, 1280×720 | FSR 2 Calidad |
+| Monitor 5K (5120×2880) | 5120×2880 | 5120×2880, 3840×2160, 2560×1440, 1920×1080, 1280×720 | FSR 2 Balanceado o Rendimiento; en Macs de 8 GB, escala ≤ 0,67 |
+
+\* Valores de ejemplo. Los reales salen de `CGDisplayCopyAllDisplayModes` con `kCGDisplayShowDuplicateLowResolutionModes`. [S]
+
+**Por qué el panel nativo y no el backing store ni la ventana en puntos:**
+
+- Renderizar por encima del panel es trabajo que se tira.
+- Reportar puntos (1512×982) dejaría la UI 4K y el texto de Noesis a media resolución en una pantalla Retina, peor que en Windows.
+- Con el nativo, AoM ve lo mismo que en un portátil de Windows de alta densidad, y su propia escala de render y FSR 2 dan la jugabilidad.
+
+**Qué medir:**
+
+1. Si en modo sin bordes llama `EnumOutputs`/`GetDisplayModeList` o solo `GetMonitorInfoW` (RIP del llamador).
+2. El tamaño del swapchain que crea por defecto.
+3. Qué contiene `AvailableWindowSizes` y `AvailableResolutionScales`.
+4. Cuadros por segundo en 1v1 y 4v4 a 1,0, 0,75 y FSR 2 Calidad en el 14" y en 5K.
+5. `currentAllocatedSize` a cada resolución, para fijar los bytes por píxel supuestos.
+
 ## 7. Qué medir en la primera corrida real
 
 Lo que debe loguear el puente:

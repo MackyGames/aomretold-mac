@@ -24,11 +24,12 @@
 ---
 
 ## 🚧 En Progreso
-- [ ] **Objetos de sincronización NT en `macky-core`:** `NtCreateEvent` y familia (luego hilos); hoy `AoMRT_s.exe` para ahí a los 273 179 125 pasos.
+- [ ] **Mezclas SSE4.1 sin VEX en `macky-core`:** `PBLENDVB`/`BLENDVPS`/`BLENDVPD`; hoy `AoMRT_s.exe` para ahí a los 277 831 813 pasos.
 
 ---
 
 ## ✅ Hecho
+- [x] **Objetos de sincronización NT en `macky-core` (`f3d90b8`):** eventos, semáforos, mutantes y esperas NT sobre la tabla de handles de Win32, `NtCreateThreadEx` (registra sin ejecutar); de 273 179 125 a **277 831 813 pasos** (`ctest` 49/49).
 - [x] **Análisis de memoria de video y resolución para AoM ([docs/vram-analisis.md](docs/vram-analisis.md)):** recomendación provisional enviada a `macky-core` (Dedicated = RAM − 8 GiB entre 2 y 16 GiB, Budget dinámico, todo LOCAL en UMA; resolución nativa del panel con la escala de render/FSR 2 del juego). Se ajusta con pruebas cuando el juego corra.
 - [x] **Puente D3D12 de `macky-core`, lote 3 (`d257e61`):** heaps, placed, footprints, `CopyTextureRegion`/`CopyResource`, BC1-BC7; quedan los cinco lotes del primer cuadro.
 - [x] **Entrega de excepciones x64 en `macky-core` (`2bc014f`):** `KiUserExceptionDispatcher` real, gancho `Wow64PrepareForException`, VEH/SEH/`.pdata`, `NtContinue`; el anti-tamper descifra sus funciones por `#UD` (de 272 915 949 a **273 179 125 pasos**, `ctest` 45/45 en las tres variantes).

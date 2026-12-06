@@ -13,6 +13,7 @@ Entregar un `Age of Mythology Retold.app` que arranque con la cuenta de Steam de
 * **`steam-bridge`:** validar la propiedad del juego con el cliente de Steam para macOS (edición de Steam).
 * **Edición Microsoft Store / Game Pass (decidido 2026-12-06):** `xbox-bridge` descarga y descifra el paquete MSIXVC con la licencia del usuario y cubre `xgameruntime`; su ejecutable se analiza aparte.
 * **`xbox-bridge`:** el original usa Edge WebView2 para la ventana de login de Microsoft. `xbox-bridge` lo reemplaza con una vista web de macOS, y también cubre los servicios de Xbox que use el juego.
+* **`macky-core` (formatos):** el runtime lee `ShaderCacheDX12.bar` y los `.hlslc` con `macky::formats::Bar`, `ParseHlslc` y `ParseDxbc` (`macky-core/include/macky/formats/`), porque el juego no puede llevar Python. `tools/prepare_shaders.py` queda como herramienta de desarrollo y referencia del formato (manifiesto, extracción, conversión con Metal Shader Converter); la CLI `macky_formatos` (`bar list`, `bar extract`, `dxbc info`) sirve para comparar a mano.
 * **`macky-core`:** solo si el juego termina pasando por la capa Win32 / DirectX. Por confirmar después del análisis.
 
 ---

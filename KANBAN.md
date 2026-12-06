@@ -5,7 +5,6 @@
 - [ ] **Prerrequisito `macky-core` (Steam — fase 2):** conectar las 12 funciones de `steam_bridge` a la tabla de imports x64 y bombear `RunFrame` de SteamUtils/SteamInput/Controller.
   - **Corrección (estudio de Steam, `macky-core` `fe65693`):** `steam_bridge` le entrega al juego punteros de interfaz arm64 que el código x64 no puede llamar y pasa callbacks sin convertir (pack(4) en Mac vs pack(8) en Windows). Recomendado, como Proton: el `steam_api64.dll` original corre traducido y `macky-core` implementa las 7 exportaciones de `steamclient64.dll`. `SteamAppId` solo va al proceso del juego: si `TestWebClient.exe` lo hereda, el arranque falla con `AppError_16`.
 - [x] **Prerrequisito `macky-core` (D3D12), primera rebanada (`62347b2`, sesión de `macky-core`):** puente COM x64 de `d3d12.dll`/`dxgi.dll` (ordinales 101/102, factory hasta 6, swapchain hasta 3, device, colas, fence, command list básica) y MSC integrado: root signature `RTS0` → 1.1 → `IRRootSignatureCreateFromDescriptor` al crear el PSO, con caché de traducción en disco. **Próximo bloqueo esperado:** `CheckFeatureSupport` de `OPTIONS`/`OPTIONS5` (el juego aborta si fallan). Pendiente: prewarm de pipelines y `MTLBinaryArchive` según NX2Apple (lista por usuario, archives pequeños con `.keys`).
-- [ ] **Prerrequisito `macky-core` (excepciones x64):** entregar excepciones del invitado a `KiUserExceptionDispatcher` / gancho `Wow64PrepareForException` (`0x143896b99`) y mapear `\\.\GLOBALROOT\Device\HarddiskVolume3\` a `C:\`.
 - [ ] **Fase 1 (Arranque y Shaders):**
   - [ ] **Root signature global del motor:** obtenerla (puente D3D12 de `macky-core` en ejecución, o ingeniería inversa de `createRootSignature`) en el JSON de MSC, y reconvertir los 2 542 shaders bindless con `tools/prepare_shaders.py --root-signature`.
   - [ ] **"Preparando el juego" con `macky::prep`:** cuando exista el launcher de AoM, leer `ShaderCacheDX12.bar` con `macky::formats::Bar`/`ParseDxbc`/`ParseHlslc` y traducir con `PrepareDxil` (guía: `macky-core/docs/preparacion-y-cache.md`); `tools/prepare_shaders.py` queda solo como herramienta de desarrollo.
@@ -24,11 +23,13 @@
 ---
 
 ## 🚧 En Progreso
-- [ ] **Entrega de excepciones x64 en `macky-core`:** `#UD`/access violation → `KiUserExceptionDispatcher` → gancho `Wow64PrepareForException` (`0x143896b99`) y manejadores vectorizados; hoy `AoMRT_s.exe` para en `0x143778d44` (función cifrada) a los 272 915 949 pasos.
+- [ ] **Objetos de sincronización NT en `macky-core`:** `NtCreateEvent` y familia (luego hilos); hoy `AoMRT_s.exe` para ahí a los 273 179 125 pasos.
 
 ---
 
 ## ✅ Hecho
+- [x] **Entrega de excepciones x64 en `macky-core` (`2bc014f`):** `KiUserExceptionDispatcher` real, gancho `Wow64PrepareForException`, VEH/SEH/`.pdata`, `NtContinue`; el anti-tamper descifra sus funciones por `#UD` (de 272 915 949 a **273 179 125 pasos**, `ctest` 45/45 en las tres variantes).
+- [x] **Puente D3D12 de `macky-core`, lotes 1, 2, 4 y 5 (`f8d0bea`, `8576edb`, `4bcf042`, `b07e1f4`):** `CheckFeatureSupport` completo, DXGI Adapter/Output/SwapChain4, D3DKMT en `gdi32`/`win32u`, compute, `ExecuteIndirect`, fences y timestamps. Riesgo: sin `libmetalirconverter.dylib` en `Frameworks/` el SHADER_MODEL baja a 5.1 y AoM aborta.
 - [x] **Aleatoriedad en `macky-core` (`35b003d`):** `RtlGenRandom`, `BCryptGenRandom`, `CryptGenRandom`, `ProcessPrng`, `rand_s` (real por defecto, semilla en pruebas) y arreglo de `VirtualAlloc(NULL)` (de 13 092 908 a **272 915 949 pasos**, `ctest` 24/24).
 - [x] **Prueba masiva de shaders con Metal Shader Converter 4.0.3:** `prepare_shaders.py` apunta a macOS 15 y agrupa causas; **422/2 964** convierten y los 2 542 restantes fallan solo por falta de root signature (no viene embebida en los `.hlslc`).
 - [x] **Familia `SYSTEMTIME`/`FILETIME` y zona horaria en `macky-core` (`c74f5ba`):** reloj único anclado a la hora real del host; el chequeo de reloj del anti-tamper contra `athens.dat` pasa (de 12 019 855 a **13 092 908 pasos**, `ctest` 23/23).

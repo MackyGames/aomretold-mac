@@ -25,12 +25,14 @@
 ---
 
 ## 🚧 En Progreso
-- [ ] **`_create_locale` (UCRT) en `macky-core`:** hoy `AoMRT_s.exe` para ahí a los 369 315 560 pasos (826/7 109 de `_initterm`).
+- [ ] **`GetAdaptersInfo` (huella de red del anti-tamper):** decidir qué tarjetas y MAC se reportan; hoy `AoMRT_s.exe` para ahí a los 388 431 917 pasos (2028/7 109 de `_initterm`).
 - [ ] **Hilos invitados reales en `macky-core` (pasos 1–3 del estudio `docs/hilos-invitados-estudio.md`):** candado `serial`; en curso.
 
 ---
 
 ## ✅ Hecho
+- [x] **Locales UCRT en `macky-core` (`ddf8ed8`):** `_create_locale` y familia con el locale real del usuario; de 826 a **2028/7 109 inicializadores** (388 431 917 pasos, `ctest` 63/63).
+- [x] **Consola de desarrollo global para x64 (`macky-core` `046f461`, sesión de `macky-core`):** FPS, tiempo por cuadro y tirones, memoria de GPU frente al tope reportado, caché de pipelines, excepciones/s, pendientes sin repetir y filtro del log.
 - [x] **Topología de CPU en `macky-core` (`09b533e`):** `GetLogicalProcessorInformation[Ex]` con la topología real del Mac; de 28 a **826/7 109 inicializadores** (369 315 560 pasos). El caso de AoM pasa a prueba lenta (`ctest -LE slow` para la vuelta rápida).
 - [x] **Estudio de hilos invitados aprobado por Esteban (`macky-core` `5981434`):** hilos reales del Mac con candado `serial` primero y `concurrent` después; el x86 de Sims 2 sigue cooperativo.
 - [x] **Registro NT del anti-tamper en `macky-core` (`46d18e9`):** `NtOpenKey`/`NtQueryValueKey`/`NtEnumerateKey`/`NtQueryKey` sobre el registro emulado único, intercambiables con `Reg*` (`ctest` 62/62). AoM todavía no las usa en su camino.

@@ -7,7 +7,7 @@
 - [x] **Prerrequisito `macky-core` (D3D12), primera rebanada (`62347b2`, sesión de `macky-core`):** puente COM x64 de `d3d12.dll`/`dxgi.dll` (ordinales 101/102, factory hasta 6, swapchain hasta 3, device, colas, fence, command list básica) y MSC integrado: root signature `RTS0` → 1.1 → `IRRootSignatureCreateFromDescriptor` al crear el PSO, con caché de traducción en disco. **Próximo bloqueo esperado:** `CheckFeatureSupport` de `OPTIONS`/`OPTIONS5` (el juego aborta si fallan). Pendiente: prewarm de pipelines y `MTLBinaryArchive` según NX2Apple (lista por usuario, archives pequeños con `.keys`).
 - [ ] **Fase 1 (Arranque y Shaders):**
   - [ ] **Root signature global del motor:** el puente de `macky-core` (`bbcc144`) ya guarda cada blob de `CreateRootSignature` en `<shader cache>/rts0/<fnv64>.rts0` (`MACKY_D3D12_RTS0_DIR`; `=0` lo apaga). Falta: primera corrida que llegue a `createDevice` y, en "Preparando el juego", usar esa firma global con `PrepareDxil` para los 2 542 bindless; sin ella se preconvierten solo los 422 sin bindless.
-  - [ ] **Anfitrión de AoM (ventana real del Mac):** conectar `macky::X64WindowingOf(ex)->SetHost(HostWindowHooks{…})` (crear ventana → `CAMetalLayer`, move/show/destroy, título, estilo, cursor, portapapeles), `input.Post` para teclado y ratón, y `bridge_cfg.layer_for_hwnd` para DXGI. Firmas en `macky-core` `include/macky/win32_window.hpp` y `x64_shims_user32_windows.hpp` (`01da661`). Reutilizar el helper de tamaño de ventana y `FindWindowMetalLayer` que `sims2-mac` está pasando al core.
+  - [ ] **Anfitrión de AoM (ventana real del Mac):** conectar `macky::X64WindowingOf(ex)->SetHost(HostWindowHooks{…})` (crear ventana → `CAMetalLayer`, move/show/destroy, título, estilo, cursor, portapapeles), `input.Post` para teclado y ratón, y `bridge_cfg.layer_for_hwnd` para DXGI. Helpers en el core (`80a8c4c`): `macky::present::FitWindowToDisplay` (`window_size.hpp`), `FindWindowMetalLayer` (`window_layer.hpp`) y `DirectPresent` (`direct_present.hpp`). Firmas en `macky-core` `include/macky/win32_window.hpp` y `x64_shims_user32_windows.hpp` (`01da661`). Reutilizar el helper de tamaño de ventana y `FindWindowMetalLayer` que `sims2-mac` está pasando al core.
   - [ ] **"Preparando el juego" con `macky::prep`:** cuando exista el launcher de AoM, leer `ShaderCacheDX12.bar` con `macky::formats::Bar`/`ParseDxbc`/`ParseHlslc` y traducir con `PrepareDxil` (guía: `macky-core/docs/preparacion-y-cache.md`); `tools/prepare_shaders.py` queda solo como herramienta de desarrollo.
   - [ ] El juego llega al menú principal en el Mac (decidiendo FMOD ARM64 nativo vs x64 y stubs de BugSplat/Aftermath/AGS).
   - [ ] **Ajuste fino de memoria de video y resolución (cuando el juego corra):** varias pruebas con distintas configuraciones de memoria (`MACKY_DXGI_DEDICATED_MB` y RAM simulada) y resolución para fijar los umbrales reales de texturas Media/Alta, el Budget en vivo y la resolución por defecto; parte de la recomendación provisional de [docs/vram-analisis.md](docs/vram-analisis.md) (§6, §6b y §7). Decisión de Esteban: se ajusta midiendo, no antes.
@@ -25,11 +25,13 @@
 ---
 
 ## 🚧 En Progreso
-- [ ] **Mezclas SSE4.1 sin VEX en `macky-core`:** `PBLENDVB`/`BLENDVPS`/`BLENDVPD`; hoy `AoMRT_s.exe` para ahí a los 277 831 813 pasos.
+- [ ] **`GetLogicalProcessorInformation` en `macky-core`:** hoy `AoMRT_s.exe` para ahí a los 369 285 253 pasos (init #28).
+- [ ] **Registro NT del anti-tamper (`NtOpenKey`/`NtQueryValueKey`/`NtEnumerateKey`) sobre `win32_registry`.**
 
 ---
 
 ## ✅ Hecho
+- [x] **Mezclas SSE4.1 sin VEX en `macky-core` (`aa629c7`):** `PBLENDVB`/`BLENDVPS`/`BLENDVPD`; AoM sale del anti-tamper (de 277 831 813 a **369 285 253 pasos**, 28/7 109 de `_initterm`, `ctest` 62/62).
 - [x] **Objetos de sincronización NT en `macky-core` (`f3d90b8`):** eventos, semáforos, mutantes y esperas NT sobre la tabla de handles de Win32, `NtCreateThreadEx` (registra sin ejecutar); de 273 179 125 a **277 831 813 pasos** (`ctest` 49/49).
 - [x] **Análisis de memoria de video y resolución para AoM ([docs/vram-analisis.md](docs/vram-analisis.md)):** recomendación provisional enviada a `macky-core` (Dedicated = RAM − 8 GiB entre 2 y 16 GiB, Budget dinámico, todo LOCAL en UMA; resolución nativa del panel con la escala de render/FSR 2 del juego). Se ajusta con pruebas cuando el juego corra.
 - [x] **Puente D3D12 de `macky-core`, lote 3 (`d257e61`):** heaps, placed, footprints, `CopyTextureRegion`/`CopyResource`, BC1-BC7; quedan los cinco lotes del primer cuadro.

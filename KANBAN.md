@@ -25,11 +25,14 @@
 ---
 
 ## 🚧 En Progreso
-- [ ] **`GetLogicalProcessorInformation` en `macky-core`:** hoy `AoMRT_s.exe` para ahí a los 369 303 088 pasos (init #28).
+- [ ] **`_create_locale` (UCRT) en `macky-core`:** hoy `AoMRT_s.exe` para ahí a los 369 315 560 pasos (826/7 109 de `_initterm`).
+- [ ] **Hilos invitados reales en `macky-core` (pasos 1–3 del estudio `docs/hilos-invitados-estudio.md`):** candado `serial`; en curso.
 
 ---
 
 ## ✅ Hecho
+- [x] **Topología de CPU en `macky-core` (`09b533e`):** `GetLogicalProcessorInformation[Ex]` con la topología real del Mac; de 28 a **826/7 109 inicializadores** (369 315 560 pasos). El caso de AoM pasa a prueba lenta (`ctest -LE slow` para la vuelta rápida).
+- [x] **Estudio de hilos invitados aprobado por Esteban (`macky-core` `5981434`):** hilos reales del Mac con candado `serial` primero y `concurrent` después; el x86 de Sims 2 sigue cooperativo.
 - [x] **Registro NT del anti-tamper en `macky-core` (`46d18e9`):** `NtOpenKey`/`NtQueryValueKey`/`NtEnumerateKey`/`NtQueryKey` sobre el registro emulado único, intercambiables con `Reg*` (`ctest` 62/62). AoM todavía no las usa en su camino.
 - [x] **Mezclas SSE4.1 sin VEX en `macky-core` (`aa629c7`):** `PBLENDVB`/`BLENDVPS`/`BLENDVPD`; AoM sale del anti-tamper (de 277 831 813 a **369 285 253 pasos**, 28/7 109 de `_initterm`, `ctest` 62/62).
 - [x] **Objetos de sincronización NT en `macky-core` (`f3d90b8`):** eventos, semáforos, mutantes y esperas NT sobre la tabla de handles de Win32, `NtCreateThreadEx` (registra sin ejecutar); de 273 179 125 a **277 831 813 pasos** (`ctest` 49/49).

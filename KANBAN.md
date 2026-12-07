@@ -25,12 +25,12 @@
 ---
 
 ## 🚧 En Progreso
-- [ ] **`GetLogicalProcessorInformation` en `macky-core`:** hoy `AoMRT_s.exe` para ahí a los 369 285 253 pasos (init #28).
-- [ ] **Registro NT del anti-tamper (`NtOpenKey`/`NtQueryValueKey`/`NtEnumerateKey`) sobre `win32_registry`.**
+- [ ] **`GetLogicalProcessorInformation` en `macky-core`:** hoy `AoMRT_s.exe` para ahí a los 369 303 088 pasos (init #28).
 
 ---
 
 ## ✅ Hecho
+- [x] **Registro NT del anti-tamper en `macky-core` (`46d18e9`):** `NtOpenKey`/`NtQueryValueKey`/`NtEnumerateKey`/`NtQueryKey` sobre el registro emulado único, intercambiables con `Reg*` (`ctest` 62/62). AoM todavía no las usa en su camino.
 - [x] **Mezclas SSE4.1 sin VEX en `macky-core` (`aa629c7`):** `PBLENDVB`/`BLENDVPS`/`BLENDVPD`; AoM sale del anti-tamper (de 277 831 813 a **369 285 253 pasos**, 28/7 109 de `_initterm`, `ctest` 62/62).
 - [x] **Objetos de sincronización NT en `macky-core` (`f3d90b8`):** eventos, semáforos, mutantes y esperas NT sobre la tabla de handles de Win32, `NtCreateThreadEx` (registra sin ejecutar); de 273 179 125 a **277 831 813 pasos** (`ctest` 49/49).
 - [x] **Análisis de memoria de video y resolución para AoM ([docs/vram-analisis.md](docs/vram-analisis.md)):** recomendación provisional enviada a `macky-core` (Dedicated = RAM − 8 GiB entre 2 y 16 GiB, Budget dinámico, todo LOCAL en UMA; resolución nativa del panel con la escala de render/FSR 2 del juego). Se ajusta con pruebas cuando el juego corra.

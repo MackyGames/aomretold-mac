@@ -25,7 +25,7 @@
 ---
 
 ## 🚧 En Progreso
-- [ ] **`GetAdaptersInfo` (huella de red del anti-tamper):** decidir qué tarjetas y MAC se reportan; hoy `AoMRT_s.exe` para ahí a los 388 431 917 pasos (2028/7 109 de `_initterm`).
+- [ ] **`GetAdaptersInfo` (huella de red del anti-tamper):** tarjetas reales del Mac (decisión de Esteban); hoy `AoMRT_s.exe` para ahí a los 388 431 917 pasos (2028/7 109 de `_initterm`).
 - [ ] **Hilos invitados reales en `macky-core` (pasos 1–3 del estudio `docs/hilos-invitados-estudio.md`):** candado `serial`; en curso.
 
 ---

@@ -22,6 +22,7 @@ Reglas acordadas con Esteban (importadas del chat de Antigravity `dd11337a`, 202
 - **Verificación antes de dar algo por hecho:** `cmake --build build -j` y `ctest --test-dir build --output-on-failure` en `macky-core`; `python3 -m pytest tests` aquí.
 - **Licencias reales:** `steam_bridge` exige `BIsSubscribedApp` desde el arranque (desviación intencional frente a `steam_api64.dll`, que no lo valida en `Init`). Nunca falsificar licencia ni login.
 - **Tarjeta y driver (decisión de Esteban, 2026-12-06):** la detección de GPU y driver de `AoMRT_s.exe` no se quita ni se parchea. Se reporta la GPU Apple real (vendor `0x106B`, su VRAM y capacidades) y cada consulta (`D3DKMT*`, versión de driver, `CheckFeatureSupport`) responde de forma coherente y cumpliendo el mínimo del juego. No se finge NVIDIA ni otra marca (`MACKY_DXGI_VENDOR` es solo para pruebas). **Desviación documentada:** si el juego muestra un aviso de "driver desconocido o viejo" que no aplique en Mac, se suprime solo ese aviso y se registra aquí. Detalle estático: `D3DKMTEnumAdapters3`/`2` y `D3DKMTQueryAdapterInfo` se resuelven por `GetProcAddress` sobre `gdi32.dll` (no están en la tabla de imports); `Setupapi.dll` también se carga en ejecución y en el Mac devuelve NULL para que el juego tome su fallback (por confirmar en la corrida real).
+- **Huella de red (decisión de Esteban, 2026-12-06):** el anti-tamper lee las tarjetas de red con `GetAdaptersInfo` como huella de la máquina. Se reportan las tarjetas **reales** del Mac (Wi-Fi, Ethernet, con su MAC real), como haría Windows en ese equipo; no se inventa ni se fija un valor. El dato no sale del proceso salvo que el propio juego lo envíe, igual que en Windows.
 - **Disco del juego:** `Teban SD` (no `Teban SSD`). Si no está montado, pedir que lo conecten antes de inspeccionar.
 
 ## Cómo correrlo
@@ -51,7 +52,7 @@ Datos que solo sirven para este juego. Lo que le sirva a otro port va en `../mac
 
 ## Abierto
 
-- **`GetAdaptersInfo` (próximo muro, decisión de Esteban):** huella de red del anti-tamper; qué tarjetas y MAC se reportan.
+- **`GetAdaptersInfo` (próximo muro):** implementar con las tarjetas reales del Mac (decidido).
 - **Hilos invitados reales:** AoM ya creó 2 hilos que no corren; cuando espere a uno, el arranque se va a bloquear. Decidido (estudio `macky-core/docs/hilos-invitados-estudio.md`): hilos reales del Mac con candado `serial`; pasos 1–3 en curso.
 - **Middleware x64 de terceros:** decidir si **FMOD 2.03.07** se envuelve contra la librería nativa ARM64 de FMOD para macOS (recomendado) o se traduce x64, y cómo resolver **Bink 2** (`bink2w64.dll`) y **PlayFab/Party** (`PlayFabCore`, `PlayFabServices`, `PartyWin`).
 - **Pendientes de ejecución:** confirmar ordinales `101`/`102` de `d3d12.dll`, uso real de `D3D11CreateDevice`/`D3DCompile`, mecanismo de carga de `d3d12_agility/D3D12Core.dll` y carga dinámica de `bink2w64.dll`.

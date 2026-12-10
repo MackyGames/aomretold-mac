@@ -1,27 +1,27 @@
-# Age of Mythology: Retold para Mac
+# Age of Mythology: Retold for Mac
 
-Port nativo de *Age of Mythology: Retold* (Steam, x64, Direct3D 12) para Mac con Apple Silicon, sin Wine ni Rosetta, sobre [`macky-core`](https://github.com/MackyGames/macky-core). Corre con la copia legal del juego que tú tienes.
+Native port of *Age of Mythology: Retold* (Steam, x64, Direct3D 12) for Mac with Apple Silicon, without Wine or Rosetta, built on [`macky-core`](https://github.com/MackyGames/macky-core). It runs with the legal copy of the game that you own.
 
-## Estado
+## Status
 
-Fase 0 completada ([docs/analisis.md](docs/analisis.md)); todavía sin código del juego. Plan en [PLAN.md](PLAN.md).
+Phase 0 complete ([docs/analisis.md](docs/analisis.md)); no game code yet. Plan in [PLAN.md](PLAN.md).
 
-## Qué necesitas
+## What you need
 
-- Tu copia legal de *Age of Mythology: Retold*.
-- Un Mac con Apple Silicon y macOS 26 o posterior.
+- Your legal copy of *Age of Mythology: Retold*.
+- A Mac with Apple Silicon and macOS 26 or later.
 
-## Compilar y correr
+## Build and run
 
-Pasos en [AGENTS.md](AGENTS.md#cómo-correrlo).
+Steps in [AGENTS.md](AGENTS.md#how-to-run-it).
 
-## Cómo está hecho
+## How it is made
 
-Reglas y hallazgos en [AGENTS.md](AGENTS.md). La traducción de CPU, Win32 y DirectX sobre Metal vive en `macky-core`.
+Rules and findings in [AGENTS.md](AGENTS.md). CPU translation, Win32 and DirectX on Metal live in `macky-core`.
 
-## Licencia
+## License
 
-El código de este repositorio se publica bajo la [licencia MIT](LICENSE), © Lovozeto - Esteban Loboguerrero.
+The code in this repository is released under the [MIT license](LICENSE), © Lovozeto - Esteban Loboguerrero.
 
-- *Age of Mythology: Retold*, sus archivos y sus marcas son de sus dueños: no se incluyen aquí y se necesita una copia legal para jugar.
-- MackyGames es una marca de Lovozeto - Esteban Loboguerrero. La licencia MIT cubre el código, no el nombre ni la marca.
+- *Age of Mythology: Retold*, its files and its trademarks belong to their owners: they are not included here and a legal copy is needed to play.
+- MackyGames is a trademark of Lovozeto - Esteban Loboguerrero. The MIT license covers the code, not the name or the brand.

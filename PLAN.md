@@ -13,7 +13,7 @@ Deliver an `Age of Mythology Retold.app` that starts with the user's Steam accou
 * **`steam-bridge`:** validate game ownership with the Steam client for macOS (Steam edition).
 * **Microsoft Store / Game Pass edition (decided 2026-12-06):** `xbox-bridge` downloads and decrypts the MSIXVC package with the user's license and covers `xgameruntime`; its executable is analyzed separately.
 * **`xbox-bridge`:** the original uses Edge WebView2 for the Microsoft login window. `xbox-bridge` replaces it with a macOS web view, and also covers the Xbox services the game uses.
-* **`macky-core` (formats):** the runtime reads `ShaderCacheDX12.bar` and the `.hlslc` files with `macky::formats::Bar`, `ParseHlslc` and `ParseDxbc` (`macky-core/include/macky/formats/`), because the game cannot ship Python. `tools/prepare_shaders.py` stays as a development tool and format reference (manifest, extraction, conversion with Metal Shader Converter); the `macky_formatos` CLI (`bar list`, `bar extract`, `dxbc info`) is for comparing by hand.
+* **`macky-core` (formats):** the runtime reads `ShaderCacheDX12.bar` and the `.hlslc` files with `macky::formats::Bar`, `ParseHlslc` and `ParseDxbc` (`macky-core/include/macky/formats/`), because the game cannot ship Python. `tools/prepare_shaders.py` stays as a development tool and format reference (manifest, extraction, conversion with Metal Shader Converter); the `macky_formats` CLI (`bar list`, `bar extract`, `dxbc info`) is for comparing by hand.
 * **`macky-core`:** only if the game ends up going through the Win32 / DirectX layer. To be confirmed after the analysis.
 
 ---

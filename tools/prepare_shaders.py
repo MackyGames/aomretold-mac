@@ -1,53 +1,53 @@
 #!/usr/bin/env python3
-"""Prepara los shaders DX12 de Age of Mythology: Retold para Metal.
+"""Prepares the DX12 shaders of Age of Mythology: Retold for Metal.
 
-Lee ``game/render/ShaderCacheDX12.bar`` (archivo BAR v6 del motor BANG), abre
-cada ``.hlslc`` que contiene y saca el contenedor DXBC con el bytecode DXIL
-que necesita Apple Metal Shader Converter.
+Reads ``game/render/ShaderCacheDX12.bar`` (BAR v6 archive of the BANG engine),
+opens every ``.hlslc`` it holds and pulls out the DXBC container with the DXIL
+bytecode that Apple Metal Shader Converter needs.
 
-Modos (se pueden combinar en una sola invocación):
+Modes (they can be combined in a single invocation):
 
-  --manifest SALIDA.tsv
-      Escribe el manifiesto determinista (ordenado por nombre) con columnas
-      ``hash  name  stage  sm  size_bytes  flags``. ``hash`` es el SHA-256 del
-      contenedor DXBC extraído; ``flags`` sale del chunk SFI0.
+  --manifest OUT.tsv
+      Writes the deterministic manifest (sorted by name) with columns
+      ``hash  name  stage  sm  size_bytes  flags``. ``hash`` is the SHA-256 of
+      the extracted DXBC container; ``flags`` comes from the SFI0 chunk.
   --extract DIR
-      Escribe cada contenedor DXBC como ``DIR/<nombre>.dxil``. DIR debe estar
-      fuera del repo: el bytecode es del juego y no se versiona.
+      Writes each DXBC container as ``DIR/<name>.dxil``. DIR must be outside
+      the repo: the bytecode belongs to the game and is not versioned.
   --convert DIR --out-metallib DIR_OUT
-      Convierte en paralelo cada ``.dxil`` de DIR a ``.metallib`` con
-      ``metal-shaderconverter`` y reporta aciertos y fallos (aparte los
-      shaders con ray query).
+      Converts every ``.dxil`` in DIR to ``.metallib`` in parallel with
+      ``metal-shaderconverter`` and reports successes and failures (shaders
+      with ray query counted apart).
 
-Solo usa la biblioteca estándar de Python 3. No escribe nada en el directorio
-del juego: lo abre en modo lectura.
+Uses only the Python 3 standard library. Writes nothing to the game
+directory: it opens it read-only.
 
-Formato BAR v6 (little-endian), verificado sobre ShaderCacheDX12.bar:
+BAR v6 format (little-endian), verified on ShaderCacheDX12.bar:
 
   0x000  char[4]  "ESPN"
-  0x004  u32      versión = 6
-  0x008  u32      0x44332211 (marca de orden de bytes)
-  0x00C  u8[264]  reservado (ceros)
-  0x114  u32      checksum (algoritmo sin identificar; no se valida)
-  0x118  u32      número de archivos
-  0x11C  u32      reservado
-  0x120  u64      offset de la tabla de archivos
-  0x128  u64      reservado
-  0x130  ...      datos de los archivos
+  0x004  u32      version = 6
+  0x008  u32      0x44332211 (byte order mark)
+  0x00C  u8[264]  reserved (zeros)
+  0x114  u32      checksum (unidentified algorithm; not validated)
+  0x118  u32      number of files
+  0x11C  u32      reserved
+  0x120  u64      offset of the file table
+  0x128  u64      reserved
+  0x130  ...      file data
 
-  Tabla: wstr carpeta raíz, u32 número de entradas y por entrada:
-    u64 offset, u32 tamaño_en_disco, u32 tamaño_descomprimido,
-    u32 tamaño_en_memoria, wstr ruta relativa, u32 compresión (0 = ninguna)
-  donde wstr = u32 número de caracteres + UTF-16LE sin terminador.
+  Table: wstr root folder, u32 number of entries and, per entry:
+    u64 offset, u32 size_on_disk, u32 size_uncompressed,
+    u32 size_in_memory, wstr relative path, u32 compression (0 = none)
+  where wstr = u32 character count + UTF-16LE without terminator.
 
-Formato .hlslc v7 (cabecera propia del motor + DXBC):
+.hlslc v7 format (engine's own header + DXBC):
 
-  u32 versión = 7, wstr archivo fuente .hlsl, wstr entry point,
-  u32 etapa del motor (0 VS, 1 PS, 2 GS, 3 HS, 4 DS, 5 CS), u32 desconocido,
-  u8 desconocido, u32 n_defines + n × (wstr nombre, wstr valor),
-  u32 n_includes + n × (wstr ruta, SYSTEMTIME de 16 bytes),
-  u32[3] numthreads (0 fuera de compute), u32 desconocido, u8[3] desconocido,
-  u32 tamaño_dxbc, contenedor DXBC, trailer de 52 bytes (u32 12 + ceros).
+  u32 version = 7, wstr .hlsl source file, wstr entry point,
+  u32 engine stage (0 VS, 1 PS, 2 GS, 3 HS, 4 DS, 5 CS), u32 unknown,
+  u8 unknown, u32 n_defines + n × (wstr name, wstr value),
+  u32 n_includes + n × (wstr path, 16-byte SYSTEMTIME),
+  u32[3] numthreads (0 outside compute), u32 unknown, u8[3] unknown,
+  u32 dxbc_size, DXBC container, 52-byte trailer (u32 12 + zeros).
 """
 
 from __future__ import annotations
@@ -73,12 +73,12 @@ BAR_HEADER_SIZE = 0x130
 HLSLC_VERSION = 7
 DXBC_MAGIC = b"DXBC"
 
-# Tipo de programa DXIL (16 bits altos de la versión del programa).
+# DXIL program kind (high 16 bits of the program version).
 STAGES = {0: "ps", 1: "vs", 2: "gs", 3: "hs", 4: "ds", 5: "cs",
           6: "lib", 7: "rgen", 8: "isect", 9: "ahit", 10: "chit",
           11: "miss", 12: "callable", 13: "ms", 14: "as"}
 
-# Bits de SFI0 (D3D_SHADER_REQUIRES_* / D3D12_SHADER_FEATURE_*).
+# SFI0 bits (D3D_SHADER_REQUIRES_* / D3D12_SHADER_FEATURE_*).
 SFI0_FLAGS = {
     0x1: "doubles",
     0x2: "early_depth",
@@ -111,7 +111,7 @@ SFI0_FLAGS = {
     0x10000000: "atomic64_heap",
 }
 
-# Etapa en la cabecera .hlslc (enum del motor: VS y PS invertidos frente a DXIL).
+# Stage in the .hlslc header (engine enum: VS and PS swapped compared to DXIL).
 HLSLC_STAGES = {0: "vs", 1: "ps", 2: "gs", 3: "hs", 4: "ds", 5: "cs"}
 
 MANIFEST_COLUMNS = ("hash", "name", "stage", "sm", "size_bytes", "flags")
@@ -123,27 +123,27 @@ MSC_STANDARD_PATHS = (
     "/opt/homebrew/bin/metal-shaderconverter",
 )
 MSC_INSTALL_HELP = """\
-No se encontró Apple Metal Shader Converter (metal-shaderconverter).
+Apple Metal Shader Converter (metal-shaderconverter) was not found.
 
-Cómo instalarlo:
-  1. Entra a https://developer.apple.com/metal/shader-converter/ con tu Apple ID
-     (cuenta de desarrollador gratuita) y descarga el instalador .pkg.
-  2. Ejecútalo. Deja el binario en /usr/local/bin/metal-shaderconverter y la
-     librería en /usr/local/lib/libmetalirconverter.dylib.
-  3. Requiere macOS 13 o superior. Comprueba con: metal-shaderconverter --version
-  4. Vuelve a correr este comando, o pasa la ruta con --msc-bin.
+How to install it:
+  1. Go to https://developer.apple.com/metal/shader-converter/ with your Apple ID
+     (free developer account) and download the .pkg installer.
+  2. Run it. It puts the binary in /usr/local/bin/metal-shaderconverter and the
+     library in /usr/local/lib/libmetalirconverter.dylib.
+  3. Requires macOS 13 or later. Check with: metal-shaderconverter --version
+  4. Run this command again, or pass the path with --msc-bin.
 
-No uses copias de libmetalirconverter.dylib empaquetadas dentro de otras apps
-(CrossOver, D3DMetal): no son redistribuibles.
+Do not use copies of libmetalirconverter.dylib bundled inside other apps
+(CrossOver, D3DMetal): they are not redistributable.
 """
 
 
 class FormatError(ValueError):
-    """El archivo no cumple el formato esperado."""
+    """The file does not match the expected format."""
 
 
 class _Reader:
-    """Lector secuencial little-endian sobre un buffer de bytes."""
+    """Sequential little-endian reader over a byte buffer."""
 
     def __init__(self, data: bytes | memoryview, pos: int = 0):
         self.data = data
@@ -151,7 +151,7 @@ class _Reader:
 
     def take(self, n: int) -> bytes:
         if n < 0 or self.pos + n > len(self.data):
-            raise FormatError(f"lectura fuera de rango en 0x{self.pos:x} (+{n})")
+            raise FormatError(f"read out of range at 0x{self.pos:x} (+{n})")
         chunk = bytes(self.data[self.pos:self.pos + n])
         self.pos += n
         return chunk
@@ -185,7 +185,7 @@ class BarEntry:
 
 @dataclass
 class BarArchive:
-    """Archivo BAR v6 cargado en memoria."""
+    """BAR v6 archive loaded in memory."""
 
     data: bytes
     root: str
@@ -194,34 +194,34 @@ class BarArchive:
 
     @classmethod
     def from_path(cls, path: str | os.PathLike) -> "BarArchive":
-        with open(path, "rb") as fh:  # solo lectura
+        with open(path, "rb") as fh:  # read-only
             return cls.from_bytes(fh.read())
 
     @classmethod
     def from_bytes(cls, data: bytes) -> "BarArchive":
         if len(data) < BAR_HEADER_SIZE:
-            raise FormatError("archivo demasiado corto para una cabecera BAR")
+            raise FormatError("file too short for a BAR header")
         r = _Reader(data)
         if r.take(4) != BAR_MAGIC:
-            raise FormatError("firma BAR inválida (se esperaba ESPN)")
+            raise FormatError("invalid BAR signature (expected ESPN)")
         version = r.u32()
         if version != BAR_VERSION:
-            raise FormatError(f"versión BAR {version} no soportada (se esperaba 6)")
+            raise FormatError(f"unsupported BAR version {version} (expected 6)")
         if r.u32() != BAR_ENDIAN_MARK:
-            raise FormatError("marca 0x44332211 ausente")
+            raise FormatError("0x44332211 mark missing")
         r.pos = 0x114
         checksum = r.u32()
         file_count = r.u32()
         r.u32()
         table_offset = r.u64()
         if not BAR_HEADER_SIZE <= table_offset <= len(data):
-            raise FormatError(f"offset de tabla fuera de rango: 0x{table_offset:x}")
+            raise FormatError(f"table offset out of range: 0x{table_offset:x}")
 
         r.pos = table_offset
         root = r.wstr()
         count = r.u32()
         if count != file_count:
-            raise FormatError(f"conteo inconsistente: cabecera {file_count}, tabla {count}")
+            raise FormatError(f"inconsistent count: header {file_count}, table {count}")
         entries = []
         for _ in range(count):
             offset = r.u64()
@@ -229,18 +229,18 @@ class BarArchive:
             name = r.wstr()
             compression = r.u32()
             if offset < BAR_HEADER_SIZE or offset + size > table_offset:
-                raise FormatError(f"entrada fuera de rango: {name}")
+                raise FormatError(f"entry out of range: {name}")
             entries.append(BarEntry(name, offset, size, size_unc, size_mem, compression))
         return cls(data, root, checksum, entries)
 
     def read(self, entry: BarEntry) -> bytes:
         if entry.compression != 0 or entry.size != entry.size_uncompressed:
-            raise FormatError(f"entrada comprimida no soportada: {entry.name}")
+            raise FormatError(f"compressed entry not supported: {entry.name}")
         return self.data[entry.offset:entry.offset + entry.size]
 
 
 def build_bar(root: str, files: list[tuple[str, bytes]]) -> bytes:
-    """Construye un BAR v6 sin compresión. Lo usan los tests sintéticos."""
+    """Builds an uncompressed BAR v6. Used by the synthetic tests."""
 
     def wstr(s: str) -> bytes:
         return struct.pack("<I", len(s)) + s.encode("utf-16-le")
@@ -264,7 +264,7 @@ def build_bar(root: str, files: list[tuple[str, bytes]]) -> bytes:
 
 @dataclass
 class DxilInfo:
-    """Metadatos de un contenedor DXBC con DXIL."""
+    """Metadata of a DXBC container with DXIL."""
 
     stage: str
     sm: str
@@ -278,16 +278,16 @@ class DxilInfo:
 
 
 def parse_dxbc(blob: bytes) -> DxilInfo:
-    """Lee los chunks HASH, SFI0 y DXIL de un contenedor DXBC."""
+    """Reads the HASH, SFI0 and DXIL chunks of a DXBC container."""
     r = _Reader(blob)
     if r.take(4) != DXBC_MAGIC:
-        raise FormatError("contenedor sin firma DXBC")
-    r.take(16)  # digest del contenedor
+        raise FormatError("container without DXBC signature")
+    r.take(16)  # container digest
     if r.u32() != 1:
-        raise FormatError("versión de contenedor DXBC distinta de 1")
+        raise FormatError("DXBC container version is not 1")
     total = r.u32()
     if total != len(blob):
-        raise FormatError(f"tamaño DXBC {total} distinto del blob {len(blob)}")
+        raise FormatError(f"DXBC size {total} differs from the blob {len(blob)}")
     offsets = [r.u32() for _ in range(r.u32())]
 
     chunks: dict[str, bytes] = {}
@@ -297,7 +297,7 @@ def parse_dxbc(blob: bytes) -> DxilInfo:
         chunks[fourcc] = cr.take(cr.u32())
 
     if "DXIL" not in chunks:
-        raise FormatError("contenedor sin chunk DXIL (¿DXBC SM5?)")
+        raise FormatError("container without DXIL chunk (DXBC SM5?)")
     program_version = struct.unpack_from("<I", chunks["DXIL"], 0)[0]
     kind = program_version >> 16
     major, minor = (program_version >> 4) & 0xF, program_version & 0xF
@@ -315,7 +315,7 @@ def parse_dxbc(blob: bytes) -> DxilInfo:
 
 @dataclass
 class HlslcShader:
-    """Un .hlslc del caché: cabecera del motor + contenedor DXBC."""
+    """A .hlslc from the cache: engine header + DXBC container."""
 
     name: str
     source: str
@@ -339,7 +339,7 @@ def parse_hlslc(name: str, data: bytes) -> HlslcShader:
     r = _Reader(data)
     version = r.u32()
     if version != HLSLC_VERSION:
-        raise FormatError(f"{name}: versión hlslc {version} no soportada")
+        raise FormatError(f"{name}: unsupported hlslc version {version}")
     source = r.wstr()
     entry_point = r.wstr()
     header_stage = r.u32()
@@ -349,7 +349,7 @@ def parse_hlslc(name: str, data: bytes) -> HlslcShader:
     includes = []
     for _ in range(r.u32()):
         includes.append(r.wstr())
-        r.take(16)  # SYSTEMTIME de la última modificación del include
+        r.take(16)  # SYSTEMTIME of the include's last modification
     numthreads = (r.u32(), r.u32(), r.u32())
     r.take(4 + 3)
     size = r.u32()
@@ -358,12 +358,12 @@ def parse_hlslc(name: str, data: bytes) -> HlslcShader:
                          includes, numthreads, dxbc)
     expected = HLSLC_STAGES.get(header_stage)
     if expected != shader.info.stage:
-        raise FormatError(f"{name}: etapa de cabecera {expected} != DXIL {shader.info.stage}")
+        raise FormatError(f"{name}: header stage {expected} != DXIL {shader.info.stage}")
     return shader
 
 
 def load_shaders(bar_path: str | os.PathLike) -> list[HlslcShader]:
-    """Abre el BAR y devuelve los .hlslc parseados, ordenados por nombre."""
+    """Opens the BAR and returns the parsed .hlslc files, sorted by name."""
     archive = BarArchive.from_path(bar_path)
     return shaders_from_archive(archive)
 
@@ -380,7 +380,7 @@ def normalize_name(bar_name: str) -> str:
 
 
 # --------------------------------------------------------------------------
-# Modos
+# Modes
 # --------------------------------------------------------------------------
 
 def manifest_rows(shaders: list[HlslcShader]) -> list[tuple[str, ...]]:
@@ -413,8 +413,8 @@ def find_msc(explicit: str | None) -> str | None:
     return next((p for p in MSC_STANDARD_PATHS if os.access(p, os.X_OK)), None)
 
 
-# macOS 15 es el mínimo que acepta MSC 4.x para texturas globallycoherent
-# (dx.op.atomicBinOp sobre UAV); con el destino por defecto fallan.
+# macOS 15 is the minimum MSC 4.x accepts for globallycoherent textures
+# (dx.op.atomicBinOp on a UAV); with the default target they fail.
 DEFAULT_MIN_OS = "15.0.0"
 
 
@@ -427,10 +427,10 @@ def msc_command(msc: str, src: Path, dst: Path, min_os: str,
 
 
 def failure_reason(output: str, returncode: int) -> str:
-    """Última línea útil de MSC: la final siempre es "Compilation failed"."""
+    """Last useful line from MSC: the final one is always "Compilation failed"."""
     lines = [l.strip() for l in output.strip().splitlines()
              if l.strip() and l.strip() != "Compilation failed"]
-    return lines[-1] if lines else f"código {returncode}"
+    return lines[-1] if lines else f"code {returncode}"
 
 
 def _convert_one(msc: str, src: Path, dst: Path, min_os: str = DEFAULT_MIN_OS,
@@ -449,7 +449,7 @@ def convert(in_dir: Path, out_dir: Path, msc: str, jobs: int,
             min_os: str = DEFAULT_MIN_OS, root_signature: Path | None = None) -> int:
     sources = sorted(in_dir.rglob("*.dxil"))
     if not sources:
-        print(f"No hay archivos .dxil en {in_dir}. Corre antes --extract.", file=sys.stderr)
+        print(f"No .dxil files in {in_dir}. Run --extract first.", file=sys.stderr)
         return 2
     rq = {p for p in sources if parse_dxbc(p.read_bytes()).feature_flags & 0x100000}
 
@@ -464,14 +464,14 @@ def convert(in_dir: Path, out_dir: Path, msc: str, jobs: int,
               "rayquery": [r for r in results if r[0] in rq]}
     for label, group in groups.items():
         passed = sum(1 for _, ok, _ in group if ok)
-        print(f"{label}: {passed}/{len(group)} convertidos")
+        print(f"{label}: {passed}/{len(group)} converted")
         for src, ok, msg in group:
             if not ok:
-                print(f"  FALLO {src.relative_to(in_dir)}: {msg}")
+                print(f"  FAILED {src.relative_to(in_dir)}: {msg}")
     reasons = collections.Counter(re.sub(r'"[^"]*"', '"…"', msg)
                                   for _, ok, msg in results if not ok)
     for reason, count in reasons.most_common():
-        print(f"causa ({count}): {reason}")
+        print(f"cause ({count}): {reason}")
     total_ok = sum(1 for _, ok, _ in results if ok)
     print(f"total: {total_ok}/{len(results)}")
     return 0 if total_ok == len(results) else 1
@@ -479,37 +479,37 @@ def convert(in_dir: Path, out_dir: Path, msc: str, jobs: int,
 
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
-    ap.add_argument("--bar", help="ruta a ShaderCacheDX12.bar (para --manifest/--extract)")
-    ap.add_argument("--manifest", type=Path, metavar="SALIDA.tsv")
+    ap.add_argument("--bar", help="path to ShaderCacheDX12.bar (for --manifest/--extract)")
+    ap.add_argument("--manifest", type=Path, metavar="OUT.tsv")
     ap.add_argument("--extract", type=Path, metavar="DIR")
     ap.add_argument("--convert", type=Path, metavar="DIR")
     ap.add_argument("--out-metallib", type=Path, metavar="DIR_OUT")
-    ap.add_argument("--msc-bin", help="ruta explícita a metal-shaderconverter")
+    ap.add_argument("--msc-bin", help="explicit path to metal-shaderconverter")
     ap.add_argument("--jobs", type=int, default=os.cpu_count() or 4)
     ap.add_argument("--min-os", default=DEFAULT_MIN_OS,
-                    help=f"--minimum-os-build-version de MSC (por defecto {DEFAULT_MIN_OS})")
+                    help=f"MSC --minimum-os-build-version (default {DEFAULT_MIN_OS})")
     ap.add_argument("--root-signature", type=Path, metavar="RS.json",
-                    help="root signature en JSON para los shaders con arreglos sin límite")
+                    help="JSON root signature for the shaders with unbounded arrays")
     args = ap.parse_args(argv)
 
     if not (args.manifest or args.extract or args.convert):
-        ap.error("indica al menos un modo: --manifest, --extract o --convert")
+        ap.error("give at least one mode: --manifest, --extract or --convert")
 
     if args.manifest or args.extract:
         if not args.bar:
-            ap.error("--manifest y --extract requieren --bar")
+            ap.error("--manifest and --extract require --bar")
         shaders = load_shaders(args.bar)
-        print(f"{len(shaders)} shaders leídos de {args.bar}")
+        print(f"{len(shaders)} shaders read from {args.bar}")
         if args.manifest:
             write_manifest(shaders, args.manifest)
-            print(f"manifiesto: {args.manifest}")
+            print(f"manifest: {args.manifest}")
         if args.extract:
             n = extract(shaders, args.extract)
-            print(f"{n} contenedores DXIL extraídos en {args.extract}")
+            print(f"{n} DXIL containers extracted to {args.extract}")
 
     if args.convert:
         if not args.out_metallib:
-            ap.error("--convert requiere --out-metallib")
+            ap.error("--convert requires --out-metallib")
         msc = find_msc(args.msc_bin)
         if not msc:
             print(MSC_INSTALL_HELP, file=sys.stderr)

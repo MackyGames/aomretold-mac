@@ -6,7 +6,7 @@ Primero lee las reglas del org en `../AGENTS.md` y el índice de síntomas en `.
 
 ## Estado
 
-Fase 0 completada ([docs/analisis.md](docs/analisis.md)). Sin código de juego todavía; el plan está en [PLAN.md](PLAN.md) y lo pendiente en [KANBAN.md](KANBAN.md).
+Fase 0 completada ([docs/analisis.md](docs/analisis.md)). Sin código de juego todavía; el plan está en [PLAN.md](PLAN.md) y lo pendiente en el Project [aomretold-mac](https://github.com/orgs/MackyGames/projects/1).
 
 - **Ediciones:** Steam (analizada) y Microsoft Store / Game Pass (decidido 2026-12-06, por analizar).
 - **Juego:** *Age of Mythology: Retold*, versión de Steam (AppID `1934680`, buildid `23996698`, `AoMRT_s.exe` PE32+ x64, motor BANG + RelicLink).
@@ -16,9 +16,9 @@ Fase 0 completada ([docs/analisis.md](docs/analisis.md)). Sin código de juego t
 
 Reglas acordadas con Esteban (importadas del chat de Antigravity `dd11337a`, 2026-11-30).
 
-- **Metodología de `sims2-mac`:** tablero local en [KANBAN.md](KANBAN.md) (Backlog / En progreso / Hecho), commits locales por ahora (sin push) y coordinación constante con `macky-core`: todo lo que sirva a otro port vive allá, no aquí.
-- **Commit local por cada cosa confirmada.** Nada queda fuera de commits: cuando un resultado se verifica (tests en verde, prueba en vivo, decisión tomada), se commitea en el repo que corresponda (`aomretold-mac` y/o `macky-core`) y se actualiza el Kanban en el mismo paso. Solo tus archivos: si otra sesión trabaja en `macky-core`, nunca `git add -A` sobre archivos ajenos.
-- **El agente principal orquesta.** Conserva el contexto, decide, revisa resultados y mantiene Kanban y docs; el trabajo pesado (desensamblar, inspeccionar binarios, implementar módulos) va a subagentes con un encargo acotado, en paralelo cuando no comparten archivos. Esto ahorra tokens.
+- **Metodología de `sims2-mac`:** tablero en GitHub Projects ([aomretold-mac](https://github.com/orgs/MackyGames/projects/1): Backlog / In progress / Done, tareas como sub-issues de épicas; lo que se le pide a `macky-core` es un issue allá con `pedido:aomretold-mac`), ramas subidas a `MackyGames/aomretold-mac` y coordinación constante con `macky-core`: todo lo que sirva a otro port vive allá, no aquí.
+- **Commit local por cada cosa confirmada.** Nada queda fuera de commits: cuando un resultado se verifica (tests en verde, prueba en vivo, decisión tomada), se commitea en el repo que corresponda (`aomretold-mac` y/o `macky-core`) y se comenta el issue de la tarea en el mismo paso. Solo tus archivos: si otra sesión trabaja en `macky-core`, nunca `git add -A` sobre archivos ajenos.
+- **El agente principal orquesta.** Conserva el contexto, decide, revisa resultados y mantiene el tablero y docs; el trabajo pesado (desensamblar, inspeccionar binarios, implementar módulos) va a subagentes con un encargo acotado, en paralelo cuando no comparten archivos. Esto ahorra tokens.
 - **Verificación antes de dar algo por hecho:** `cmake --build build -j` y `ctest --test-dir build --output-on-failure` en `macky-core`; `python3 -m pytest tests` aquí.
 - **Licencias reales:** `steam_bridge` exige `BIsSubscribedApp` desde el arranque (desviación intencional frente a `steam_api64.dll`, que no lo valida en `Init`). Nunca falsificar licencia ni login.
 - **Tarjeta y driver (decisión de Esteban, 2026-12-06):** la detección de GPU y driver de `AoMRT_s.exe` no se quita ni se parchea. Se reporta la GPU Apple real (vendor `0x106B`, su VRAM y capacidades) y cada consulta (`D3DKMT*`, versión de driver, `CheckFeatureSupport`) responde de forma coherente y cumpliendo el mínimo del juego. No se finge NVIDIA ni otra marca (`MACKY_DXGI_VENDOR` es solo para pruebas). **Desviación documentada:** si el juego muestra un aviso de "driver desconocido o viejo" que no aplique en Mac, se suprime solo ese aviso y se registra aquí. Detalle estático: `D3DKMTEnumAdapters3`/`2` y `D3DKMTQueryAdapterInfo` se resuelven por `GetProcAddress` sobre `gdi32.dll` (no están en la tabla de imports); `Setupapi.dll` también se carga en ejecución y en el Mac devuelve NULL para que el juego tome su fallback (por confirmar en la corrida real).

@@ -23,7 +23,7 @@ dist/
 *.metallib
 __pycache__/
 
-# Base MackyGames (macky-core/tools/plantillas/gitignore-juego)
+# Base MackyGames (macky-core/tools/templates/gitignore-game)
 *.bin
 !data/**/*.bin
 *.iso

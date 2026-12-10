@@ -22,3 +22,12 @@ dist/
 *.hlslc
 *.metallib
 __pycache__/
+
+# Base MackyGames (macky-core/tools/plantillas/gitignore-juego)
+*.bin
+!data/**/*.bin
+*.iso
+*.mdf
+re/
+*.o
+*.a

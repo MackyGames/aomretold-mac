@@ -1,7 +1,7 @@
-"""Tests de tools/prepare_shaders.py.
+"""Tests for tools/prepare_shaders.py.
 
-Corren sin el disco del juego: el manifiesto está versionado y el parser BAR
-se prueba con un archivo sintético construido en memoria.
+They run without the game disc: the manifest is versioned and the BAR parser
+is tested with a synthetic archive built in memory.
 """
 
 import collections
@@ -61,7 +61,7 @@ class ManifestTest(unittest.TestCase):
         self.assertTrue(set(flags) <= known, set(flags) - known)
 
     def test_rayquery_split(self):
-        # 14 compute (denoiser AMD FFX) + 3 pixel de PopcornFX, todos SM 6.5.
+        # 14 compute (AMD FFX denoiser) + 3 PopcornFX pixel shaders, all SM 6.5.
         rq = [r for r in self.rows if "rayquery" in r[5].split(",")]
         self.assertTrue(all(r[3] == "6.5" for r in rq))
         self.assertEqual(collections.Counter(r[2] for r in rq), {"cs": 14, "ps": 3})
@@ -80,7 +80,7 @@ class ManifestTest(unittest.TestCase):
 
 
 def make_dxbc(kind, major, minor, flags):
-    """Contenedor DXBC mínimo con chunks HASH, SFI0 y DXIL."""
+    """Minimal DXBC container with HASH, SFI0 and DXIL chunks."""
     chunks = [
         (b"SFI0", struct.pack("<Q", flags)),
         (b"HASH", struct.pack("<I", 0) + bytes(range(16))),
@@ -117,7 +117,7 @@ class SyntheticBarTest(unittest.TestCase):
         self.files = [
             ("shader_cache_meta\\z_cs.hlslc", make_hlslc(5, self.cs_dxbc, (64, 1, 1))),
             ("shader_cache_meta\\a_ps.hlslc", make_hlslc(1, self.ps_dxbc)),
-            ("readme.txt", b"no es un shader"),
+            ("readme.txt", b"not a shader"),
         ]
         self.data = ps.build_bar("game\\render", self.files)
 
@@ -168,14 +168,14 @@ class SyntheticBarTest(unittest.TestCase):
 
     def test_rejects_stage_mismatch(self):
         with self.assertRaises(ps.FormatError):
-            ps.parse_hlslc("x.hlslc", make_hlslc(0, self.ps_dxbc))  # 0 = VS en el motor
+            ps.parse_hlslc("x.hlslc", make_hlslc(0, self.ps_dxbc))  # 0 = VS in the engine
 
     def test_convert_without_msc_prints_help(self):
         with tempfile.TemporaryDirectory() as tmp:
             err = io.StringIO()
             with redirect_stderr(err):
                 rc = ps.main(["--convert", tmp, "--out-metallib", tmp,
-                              "--msc-bin", str(Path(tmp) / "no-existe")])
+                              "--msc-bin", str(Path(tmp) / "does-not-exist")])
             self.assertEqual(rc, 3)
             self.assertIn("developer.apple.com/metal/shader-converter", err.getvalue())
 
@@ -195,8 +195,8 @@ class MscCommandTest(unittest.TestCase):
         out = "Unbounded arrays require specifying a root signature\nCompilation failed\n"
         self.assertEqual(ps.failure_reason(out, 1),
                          "Unbounded arrays require specifying a root signature")
-        self.assertEqual(ps.failure_reason("Compilation failed\n", 7), "código 7")
-        self.assertEqual(ps.failure_reason("", 2), "código 2")
+        self.assertEqual(ps.failure_reason("Compilation failed\n", 7), "code 7")
+        self.assertEqual(ps.failure_reason("", 2), "code 2")
 
 
 if __name__ == "__main__":

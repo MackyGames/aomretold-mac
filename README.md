@@ -4,7 +4,9 @@ Native port of *Age of Mythology: Retold* (Steam, x64, Direct3D 12) for Macs wit
 
 ## Status
 
-Phase 0 done ([docs/analisis.md](docs/analisis.md)); no game code yet. Plan in [PLAN.md](PLAN.md).
+Phase 0 done ([docs/analisis.md](docs/analisis.md)); this repo has no game code of its own yet. The game boots inside `macky-core`'s `X64HybridExecutor`.
+It gets through the anti-tamper to 396,445,088 steps (main thread 396,202,307), 2028 of 7109 `_initterm` initializers, and stops at `ucrt!_wcsupr_s`, called from `0x14377ecc8` (`macky-core` `46c4343`).
+Next walls: `_wcsupr_s`, then guest threads step 4 (`TerminateThread`). Plan in [PLAN.md](PLAN.md); open work in the [Project](https://github.com/orgs/MackyGames/projects/1).
 
 ## What you need
 

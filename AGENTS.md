@@ -28,7 +28,7 @@ Rules agreed with Esteban (imported from the Antigravity chat `dd11337a`, 2026-1
 
 ## How to run it
 
-Pending.
+`build/Age of Mythology Retold.app`, made by `python3 tools/make_app.py --core <built macky-core> --exe <AoMRT_s.exe> --run <folder with native/ and dlls-b/> --shaders <cache> --profile <profile to copy>` (this Mac only: it holds the game's icon and local paths, `build/` is out of git). It wraps `test_x64_hybrid aom`, uses its own profile in `~/Library/Application Support/MackyGames/AoMRetold` and leaves the log there (`last-session.log`). Menus: View > Development console, Window > Enter Full Screen, Help > Send performance data. The icon is the one in the exe, unretouched (`tools/extract_icon.py`). The game redraws at whatever size the window is given.
 
 ## Microsoft sign-in
 

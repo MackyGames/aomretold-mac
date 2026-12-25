@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """Build a local "Age of Mythology Retold.app" around macky-core's x64 host, with the game's own icon.
 
-    make_app.py --core <macky-core checkout, built> --exe <AoMRT_s.exe> --run <folder> --profile <folder> [--out build]
+    make_app.py --core <macky-core checkout, built> --exe <AoMRT_s.exe> --run <folder> --profile <folder> [--modules b] [--out build]
 
---run holds the translated modules (native/aom-snap-b.dylib and dlls-b); --profile is copied, once, as the app's own
+--run holds the translated modules (native/aom-snap-<modules>.dylib and dlls-<modules>, built with the same macky-core); --profile is copied, once, as the app's own
 profile in ~/Library/Application Support/MackyGames/AoMRetold, so the app never writes to the player's Windows folders.
 The app is for this Mac only: it holds the game's artwork and paths of this machine, and stays out of git.
 """
@@ -28,7 +28,7 @@ if [[ ! -e {exe} ]]; then
 fi
 export MACKY_AOM_EXE={exe}
 export MACKY_X64_AOM_PROFILE="$state/profile"
-export MACKY_X64_NATIVE={run}/native/aom-snap-b.dylib MACKY_X64_DLL_MODULES={run}/dlls-b
+export MACKY_X64_NATIVE={run}/native/aom-snap-{modules}.dylib MACKY_X64_DLL_MODULES={run}/dlls-{modules}
 export MACKY_X64_SHADER_CACHE={shaders}
 export MACKY_X64_AOM_D3D12=1 MACKY_X64_AOM_WINDOW=1 MACKY_X64_AOM_STEPS=1500000000000 MACKY_MSGBOX=ok
 export MACKY_DEV_CONSOLE="${{MACKY_DEV_CONSOLE:-1}}" SteamAppId=1934680
@@ -60,9 +60,13 @@ def main():
     for name in ("core", "exe", "run", "profile"):
         p.add_argument("--" + name, type=Path, required=True)
     p.add_argument("--shaders", type=Path, help="shader cache (default: <run>/shader_cache)")
+    p.add_argument("--modules", default="b", help="name of the translated modules in --run")
     p.add_argument("--out", type=Path, default=Path(__file__).parent.parent / "build")
     a = p.parse_args()
     core, run = a.core.resolve(), a.run.resolve()
+    for needed in (run / f"native/aom-snap-{a.modules}.dylib", run / f"dlls-{a.modules}"):
+        if not needed.exists():
+            p.error(f"missing {needed}")
 
     app = a.out.resolve() / f"{NAME}.app"
     macos, resources = app / "Contents/MacOS", app / "Contents/Resources"
@@ -74,7 +78,7 @@ def main():
         shutil.copy2(table, resources / "locale/macky")
     quote = lambda path: "'" + str(path).replace("'", "'\\''") + "'"
     launcher = macos / "launch"
-    launcher.write_text(LAUNCHER.format(exe=quote(a.exe), run=quote(run),
+    launcher.write_text(LAUNCHER.format(exe=quote(a.exe), run=quote(run), modules=a.modules,
                                         shaders=quote((a.shaders or run / "shader_cache").resolve())))
     launcher.chmod(0o755)
     (app / "Contents/Info.plist").write_bytes(plistlib.dumps({

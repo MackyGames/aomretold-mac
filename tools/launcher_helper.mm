@@ -1,0 +1,329 @@
+// Age of Mythology: Retold's helper: everything the launcher and MackyStore ask for. It answers with macky::steps lines
+// (macky-core, step_lines.hpp) on stdout and stops cleanly on SIGTERM, keeping what is done.
+//   steps           what is missing, without doing anything
+//   prepare         does it, step by step
+//   install_tools   opens Apple's installer of the Command Line Tools
+//   play            becomes the game
+//   settings | set language <code|""> | texts <locale folder> | art
+//
+// MACKY_AOM_STATE (another folder than Application Support) and MACKY_AOM_GAME (the copy's folder) are for tests.
+#import <CoreGraphics/CoreGraphics.h>
+#import <Foundation/Foundation.h>
+#import <ImageIO/ImageIO.h>
+
+#include "macky/app_update.hpp"
+#include "macky/copy_check.hpp"
+#include "macky/d3d12/graphics_step.hpp"
+#include "macky/formats/bar.hpp"
+#include "macky/formats/dxbc.hpp"
+#include "macky/game_launch.hpp"
+#include "macky/image_snapshot.hpp"
+#include "macky/launcher_helper.hpp"
+#include "macky/locale.hpp"
+#include "macky/prepare_x64.hpp"
+#include "macky/stone_screen.hpp"
+
+#include <sys/sysctl.h>
+#include <unistd.h>
+
+#include <chrono>
+#include <cstdlib>
+#include <filesystem>
+#include <fstream>
+
+namespace fs = std::filesystem;
+namespace steps = macky::steps;
+namespace copies = macky::copies;
+
+namespace {
+
+constexpr uint32_t kSteamApp = 1934680;
+constexpr const char* kShaders = "/game/render/ShaderCacheDX12.bar";
+// The DLLs of the copy the game spends time in (docs/build-on-another-mac.md).
+constexpr const char* kLibraries[] = {"ucrtbase", "fmod", "fmodstudio", "libHttpClient.Win32", "PlayFabCore.Win32", "PlayFabServices.Win32", "PartyWin"};
+// Raise it when what a capture has to contain changes.
+constexpr const char* kCaptureVersion = "1";
+
+steps::Writer out;
+
+std::string Env(const char* name) {
+    const char* v = std::getenv(name);
+    return v ? v : "";
+}
+// <app>/Contents, from <app>/Contents/Helpers/aom_launcher_helper.
+std::string App() {
+    static const std::string app = fs::weakly_canonical(NSProcessInfo.processInfo.arguments[0].UTF8String).parent_path().parent_path().string();
+    return app;
+}
+std::string State() {
+    static const std::string dir = [] {
+        std::string d = Env("MACKY_AOM_STATE");
+        if (d.empty()) d = macky::game::StateDir(macky::game::HomeDir(), "AoMRetold");
+        std::error_code ec;
+        fs::create_directories(d + "/prepare", ec);
+        return d;
+    }();
+    return dir;
+}
+std::string ReadFile(const std::string& path) {
+    std::ifstream in(path, std::ios::binary);
+    return std::string((std::istreambuf_iterator<char>(in)), {});
+}
+
+// ---- The player's copy ----
+
+const copies::Report& Copy() {
+    static const copies::Report copy = [] {
+        copies::Rules rules;
+        rules.exe = "AoMRT_s.exe";
+        rules.steam_app = kSteamApp;
+        rules.versions = copies::ParseVersions(ReadFile(App() + "/Resources/exe_sha256.txt"));
+        rules.needed = {"game/data/Data.bar", "game/ui/UI.bar", kShaders + 1, "steam_api64.dll"};
+        for (const char* dll : kLibraries) rules.needed.push_back(std::string(dll) + ".dll");
+        const std::string chosen = Env("MACKY_AOM_GAME");
+        return chosen.empty() ? copies::FindInSteam(rules) : copies::Check(chosen, rules);
+    }();
+    return copy;
+}
+std::string Exe() { return Copy().root + "/AoMRT_s.exe"; }
+std::string Snapshot() { return macky::DecryptedSnapshotPath(State(), Copy().exe_sha256); }
+std::string ShaderCache() { return State() + "/shader_cache"; }
+
+bool SteamIsOpen() {
+    int mib[3] = {CTL_KERN, KERN_PROC, KERN_PROC_ALL};
+    size_t len = 0;
+    if (::sysctl(mib, 3, nullptr, &len, nullptr, 0) != 0) return false;
+    std::vector<char> buf(len + 16 * sizeof(kinfo_proc));
+    len = buf.size();
+    if (::sysctl(mib, 3, buf.data(), &len, nullptr, 0) != 0) return false;
+    const auto* p = reinterpret_cast<const kinfo_proc*>(buf.data());
+    for (size_t i = 0; i < len / sizeof(kinfo_proc); ++i)
+        if (std::string(p[i].kp_proc.p_comm) == "steam_osx") return true;
+    return false;
+}
+
+// ---- Steps ----
+
+macky::prepare::X64Options Translation(bool libraries) {
+    macky::prepare::X64Options o;
+    o.helper_path = App() + "/Helpers/macky_recomp";
+    o.modules_dir = State() + "/modules";
+    o.work_dir = State() + "/prepare/work";
+    if (libraries)
+        for (const char* dll : kLibraries) o.sources.push_back({Copy().root + "/" + dll + ".dll", true, ""});
+    else
+        o.sources.push_back({Exe(), false, Snapshot()});
+    return o;
+}
+
+// What the game needs to run, the same for the capture and for playing.
+std::vector<std::string> GameEnv(const std::string& profile) {
+    return {"MACKY_AOM_EXE=" + Exe(),
+            "MACKY_X64_AOM_PROFILE=" + profile,
+            "MACKY_X64_DLL_MODULES=" + State() + "/modules",
+            "MACKY_X64_SHADER_CACHE=" + ShaderCache(),
+            "MACKY_METALLIB=" + App() + "/Resources/macky_basic.metallib",
+            "MACKY_DXC_LIB=" + App() + "/Frameworks/libdxcompiler.dylib",
+            "MACKY_X64_AOM_D3D12=1",
+            "MACKY_X64_AOM_STEPS=1500000000000",
+            "MACKY_MSGBOX=ok",
+            "SteamAppId=" + std::to_string(kSteamApp)};
+}
+
+// About 65 % of the exe is encrypted on disk and the game decrypts it by itself while it starts. This starts it without
+// a window, with its real licence check, on a profile of its own that is thrown away.
+steps::Step CaptureStep() {
+    steps::Step s;
+    s.name = "capture";
+    s.key = [] { return Copy().exe_sha256 + " " + kCaptureVersion; };
+    s.present = [] {
+        macky::ImageSnapshot snap;
+        return macky::ReadImageSnapshot(Snapshot(), &snap);
+    };
+    s.run = [](const steps::Report& report) {
+        report(0, 0, "");
+        if (!SteamIsOpen()) return steps::StepEnd::Fail("store_closed");
+        const std::string folder = State() + "/prepare/capture", part = folder + "/snapshot";
+        std::error_code ec;
+        fs::remove_all(folder, ec);
+        fs::create_directories(folder, ec);
+        auto env = GameEnv(folder + "/profile");
+        env.push_back("MACKY_X64_CAPTURE=" + part);
+        const auto t0 = std::chrono::steady_clock::now();
+        const int status = macky::helper::RunProgram({App() + "/MacOS/AoMRetold", "aom"}, env, State() + "/prepare/capture.log");
+        if (steps::StopRequested()) return fs::remove_all(folder, ec), steps::StepEnd::Stop();
+        macky::ImageSnapshot snap;
+        std::string error;
+        const bool whole = macky::ReadImageSnapshot(part, &snap, &error);
+        if (whole) {
+            fs::create_directories(fs::path(Snapshot()).parent_path(), ec);
+            fs::rename(part, Snapshot(), ec);
+        }
+        fs::remove_all(folder, ec);
+        if (whole && fs::exists(Snapshot())) return steps::StepEnd::Ok();
+        // Without its licence the game closes by itself in the first minute.
+        if (!SteamIsOpen() || std::chrono::steady_clock::now() - t0 < std::chrono::seconds(60)) return steps::StepEnd::Fail("store_closed");
+        return steps::StepEnd::Fail("capture_failed", "exit " + std::to_string(status));
+    };
+    return s;
+}
+
+// The shaders of the copy's own archive, for the pipelines of the app's list.
+bool ShadersOfTheCopy(const macky::d3d12::DxilSourceStore& store, std::string* error) {
+    macky::formats::Bar bar;
+    if (!bar.Open(Copy().root + kShaders, error)) return false;
+    for (const auto& entry : bar.Entries()) {
+        if (steps::StopRequested()) return *error = "stopped", false;
+        const std::string name = entry.NormalizedName();
+        std::vector<uint8_t> bytes;
+        macky::formats::Hlslc shader;
+        if (name.size() < 6 || name.compare(name.size() - 6, 6, ".hlslc") != 0) continue;
+        if (!bar.Read(entry, bytes, error) || !macky::formats::ParseHlslc(bytes, shader, error)) continue;
+        if (!store.PutShader(macky::d3d12::DxilContentHash(shader.dxbc.data(), shader.dxbc.size()), shader.dxbc.data(), shader.dxbc.size()))
+            return *error = name, false;
+    }
+    return true;
+}
+
+steps::StepList Steps() {
+    using macky::prepare::X64Stale;
+    steps::StepList list(State() + "/prepare");
+    // Measured: 4.9 GB of parts and a 1.6 GB module for the exe, 0.5 GB for the rest. Only what is missing counts.
+    list.Add(copies::InPlaceStep([] { return Copy(); }, [] {
+        const bool translated = Copy().state == copies::State::Ok && X64Stale(Translation(false)).empty();
+        return std::vector<copies::Need>{{State(), translated ? 500'000'000ull : 7'500'000'000ull}};
+    }));
+    list.Add(macky::helper::ToolsStep());
+    steps::Step libraries = macky::prepare::X64TranslateStep(Translation(true));
+    libraries.name = "libraries";  // before the capture: with them the game starts sooner
+    list.Add(std::move(libraries));
+    list.Add(CaptureStep());
+    list.Add(macky::prepare::X64TranslateStep(Translation(false)));
+    macky::d3d12::GraphicsStepOptions g;
+    g.cache_dir = ShaderCache();
+    g.seed_list = App() + "/Resources/pso_list_d3d12.tsv";
+    g.sources_key = [] { return macky::prepare::Sha256FileHex(Copy().root + kShaders); };
+    g.sources = ShadersOfTheCopy;
+    list.Add(macky::d3d12::GraphicsStep(std::move(g)));
+    return list;
+}
+
+// ---- Playing ----
+
+int Play() {
+    if (!Steps().Pending().empty()) return out.Failed("play", "not_ready"), 1;
+    if (!SteamIsOpen()) return out.Failed("play", "store_closed"), 1;
+    auto env = GameEnv(State() + "/profile");
+    env.push_back("MACKY_X64_AOM_WINDOW=1");
+    env.push_back("MACKY_X64_NATIVE=" + macky::prepare::X64ModulePath(Translation(false), {Exe(), false, Snapshot()}));
+    if (const std::string sign_in = App() + "/MacOS/XboxSignIn"; fs::exists(sign_in)) {
+        // The window the game asks for to sign in, and the session it keeps (never in the profile: it is copied for tests).
+        env.push_back("MACKY_X64_CHILD_PROGRAMS=TestWebClient.exe=" + sign_in + ";WebClient.exe=" + sign_in);
+        env.push_back("MACKY_X64_CREDENTIALS=" + State() + "/account/credentials.bin");
+    }
+    for (const auto& e : env) ::setenv(e.substr(0, e.find('=')).c_str(), e.substr(e.find('=') + 1).c_str(), 1);
+    const std::string game = App() + "/MacOS/AoMRetold";
+    ::execl(game.c_str(), game.c_str(), "aom", nullptr);
+    return out.Failed("play", "cannot_start"), 1;
+}
+
+// ---- Settings and texts ----
+
+const std::vector<std::string> kLanguages = {"en", "es",      "es-MX",   "fr", "de", "it", "nl", "pt-BR", "pt-PT", "pl", "ru", "sv", "nb", "da",
+                                             "fi", "cs", "hu", "ja", "ko", "zh-Hans", "zh-Hant", "th", "el", "hi",    "ms",    "tr", "vi"};
+
+macky::locale::Resolution Language() {
+    auto r = macky::locale::Resolve(macky::locale::SystemPreferredLanguages(), kLanguages, macky::locale::ReadSavedLanguage(State()));
+    if (r.code.empty()) r.code = r.suggested.empty() ? "en" : r.suggested;
+    return r;
+}
+int Settings() {
+    const auto language = Language();
+    out.Line(steps::Object().Text("result", "settings").Text("root", Copy().root).Text("language", language.code)
+                 .Text("language_choice", language.source == "saved" ? language.code : "").Text("state_dir", State()));
+    return 0;
+}
+int SetLanguage(const std::string& code) {
+    std::error_code ec;
+    const bool ok = code.empty() ? (fs::remove(State() + "/idioma.cfg", ec), !ec) : macky::locale::WriteSavedLanguage(State(), code);
+    return ok ? Settings() : (out.Failed("set", "write_error", "language"), 1);
+}
+
+// ---- Pictures ----
+
+void Send(const std::string& name, CGImageRef image) {
+    if (!image) return;
+    NSMutableData* png = [NSMutableData data];
+    CGImageDestinationRef dst = CGImageDestinationCreateWithData((__bridge CFMutableDataRef)png, CFSTR("public.png"), 1, nullptr);
+    CGImageDestinationAddImage(dst, image, nullptr);
+    if (CGImageDestinationFinalize(dst))
+        out.Line(steps::Object().Text("result", "picture").Text("name", name).Text("png", [png base64EncodedStringWithOptions:0].UTF8String));
+    CFRelease(dst);
+}
+CGImageRef Decode(NSData* data) {
+    CGImageSourceRef src = CGImageSourceCreateWithData((__bridge CFDataRef)data, nullptr);
+    CGImageRef image = src ? CGImageSourceCreateImageAtIndex(src, 0, nullptr) : nullptr;
+    if (src) CFRelease(src);
+    return image;
+}
+
+// The loading screen's own wall, cracked as far as the preparation is, and the copy's logo. Nothing is kept on disk.
+int Art() {
+    const std::string root = Copy().root;
+    const std::string hero = root + "/game/movies/splash/static_startup_splash4k_basegame.png";
+    if (auto wall = macky::boot_screen::StoneScreen::Create({fs::exists(hero) ? hero : "", false, 7, true})) {
+        constexpr uint32_t kW = 1720, kH = 1200;  // the launcher's window at 2x
+        CGColorSpaceRef rgb = CGColorSpaceCreateWithName(kCGColorSpaceSRGB);
+        for (const int percent : {0, 20, 40, 60, 80}) {
+            macky::boot_screen::State s;
+            s.progress = static_cast<float>(percent) / 100;
+            s.reduce_motion = true;
+            std::vector<uint32_t> px;
+            if (!wall->DrawToPixels(s, kW, kH, 2, true, &px)) break;
+            CGContextRef ctx = CGBitmapContextCreate(px.data(), kW, kH, 8, kW * 4, rgb, static_cast<uint32_t>(kCGImageAlphaPremultipliedFirst) | static_cast<uint32_t>(kCGBitmapByteOrder32Little));
+            CGImageRef image = CGBitmapContextCreateImage(ctx);
+            Send("wall" + std::to_string(percent), image);
+            CGImageRelease(image);
+            CGContextRelease(ctx);
+        }
+        CGColorSpaceRelease(rgb);
+    }
+    macky::formats::Bar bar;
+    if (!root.empty() && bar.Open(root + "/game/ui/UITextureCache4K.bar")) {
+        const int i = bar.Find("resources/front_end/Main_Upper_Menu/Logo.dds");
+        std::vector<uint8_t> dds;
+        if (i >= 0 && bar.Read(bar.Entries()[static_cast<size_t>(i)], dds)) {
+            CGImageRef logo = Decode([NSData dataWithBytes:dds.data() length:dds.size()]);
+            Send("logo", logo);
+            CGImageRelease(logo);
+        }
+    }
+    if (CGImageRef picture = Decode([NSData dataWithContentsOfFile:@((root + "/game/movies/splash/static_startup_splash_basegame.png").c_str())])) {
+        Send("hero", picture);
+        CGImageRelease(picture);
+    }
+    return out.Done("art"), 0;
+}
+
+} // namespace
+
+int main(int argc, char** argv) {
+    @autoreleasepool {
+        steps::InstallStopSignals();
+        const std::vector<std::string> a(argv + 1, argv + argc);
+        const std::string cmd = a.empty() ? "" : a[0];
+        if (cmd == "steps") return out.Line(Steps().Describe()), 0;
+        if (cmd == "prepare") return static_cast<int>(Steps().Run(out));
+        if (cmd == "install_tools") return macky::helper::InstallTools(out);
+        if (cmd == "play") return Play();
+        if (cmd == "settings") return Settings();
+        if (cmd == "set" && a.size() == 3 && a[1] == "language") return SetLanguage(a[2]);
+        if (cmd == "texts" && a.size() == 2)
+            return macky::helper::Texts(out, {{a[1] + "/macky", a[1]}, {"macky.launcher.", "aom.launcher."}, Language().code, kLanguages});
+        if (cmd == "art") return Art();
+        if (cmd == "update_check") return macky::update::CheckCommand(out, macky::update::OptionsOf(fs::path(App()).parent_path().string(), State() + "/update"));
+        if (cmd == "update") return macky::update::InstallCommand(out, macky::update::OptionsOf(fs::path(App()).parent_path().string(), State() + "/update"));
+        std::fprintf(stderr, "usage: aom_launcher_helper steps | prepare | install_tools | play | settings | set language <code|\"\"> | texts <folder> | art | update_check | update\n");
+        return 64;
+    }
+}

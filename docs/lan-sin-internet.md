@@ -103,7 +103,7 @@ The plan B server grants content and progress that are not real. Either LAN mode
 - A LAN version supplies the same functions over our own connection. The match, the turn system and the rules stay the game's own.
 - The code also has an "offline hosting" branch (`0x142618752`), consistent with skirmish working without the service.
 
-**It is not the only tie to RelicLink.** Hosting and joining also call the global object at `0x14544a668` first (`0x1424b9353`, `0x1424b9583`), and the room code around them uses it more (`0x1424c7f00`). How much of that a LAN match needs, and what each of the 29 functions must do, is the first piece of work. It decides the real size of the project.
+**It is not the only tie to RelicLink.** Hosting and joining also call the global object at `0x14544a668` first (`0x1424b9353`, `0x1424b9583`), and the room code around them uses it more (`0x1424c7f00`). The first map is in [lan-mapa-sesion.md](lan-mapa-sesion.md): 8 of the 29 functions do real work, and the match code calls the online library directly in about 33 places.
 
 ### The button
 
@@ -128,7 +128,7 @@ Size: S = up to a few hundred lines, M = several hundred, L = more than a thousa
 
 | # | Step | Where | Size |
 |---|---|---|---|
-| 0 | Document the session interface and what skirmish and online send through it | `aomretold-mac` docs | M |
+| 0 | Document the session interface ([first map done](lan-mapa-sesion.md)) and the direct calls to the online library | `aomretold-mac` docs | M |
 | 1 | **Gate:** on Windows and Proton, does the game start with a harmless library of ours loaded? If the protection rejects it, stop there | Test only | S |
 | 2 | Finish the Game CRC and maths match | `macky-core`, in progress | — |
 | 3 | LAN session: discovery, connection, ordered delivery, disconnection. Portable C++, shared by the three systems | `aomretold-mac` | L |

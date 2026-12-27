@@ -6,7 +6,7 @@
 --run holds the translated modules (native/aom-snap-<modules>.dylib and dlls-<modules>, built with the same macky-core); --profile is copied, once, as the app's own
 profile in ~/Library/Application Support/MackyGames/AoMRetold, so the app never writes to the player's Windows folders.
 The app is for this Mac only: it holds the game's artwork and paths of this machine, and stays out of git.
---portable makes one for another Mac of the same player, with an Apple chip and the same macOS: it also carries modules translated from
+--portable makes one for another Mac, whose player owns the game on Steam, with an Apple chip and the same macOS: it also carries modules translated from
 the player's copy of the game, so it is never published.
 """
 import argparse
@@ -115,7 +115,7 @@ def main():
     p.add_argument("--modules", default="b", help="name of the translated modules in --run")
     p.add_argument("--sign-in", type=Path, help="XboxSignIn, built in ../xbox-bridge with `swift build -c release`")
     p.add_argument("--out", type=Path, default=Path(__file__).parent.parent / "build")
-    p.add_argument("--portable", action="store_true", help="an app for another Mac: modules, caches, libraries and first profile inside")
+    p.add_argument("--portable", action="store_true", help="an app for another Mac: modules, caches, libraries and graphics settings inside")
     p.add_argument("--dxc", type=Path, help="libdxcompiler.dylib, for --portable")
     a = p.parse_args()
     if a.portable and not (a.dxc and a.sign_in):
@@ -148,7 +148,10 @@ def main():
         for module in (run / f"dlls-{a.modules}").glob("*.dylib"):
             shutil.copy2(module, data / "dlls")
         shutil.copytree(shaders, data / "shader_cache")
-        shutil.copytree(a.profile, data / "profile", symlinks=True)
+        # Only the graphics settings: the rest of a profile is its player's (account id, options, agreements, caches, logs).
+        settings = Path("Users/macky/Games/Age of Mythology Retold/temp/GraphicalProfile.xml")
+        (data / "profile" / settings).parent.mkdir(parents=True)
+        shutil.copy(a.profile / settings, data / "profile" / settings)
     else:
         launcher.write_text(LAUNCHER.format(exe=quote(a.exe), run=quote(run), modules=a.modules, shaders=quote(shaders)))
     launcher.chmod(0o755)

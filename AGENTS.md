@@ -11,6 +11,7 @@ Phase 0 complete ([docs/analisis.md](docs/analisis.md)). The game boots to its s
 - **Editions:** Steam (analyzed) and Microsoft Store / Game Pass (decided 2026-12-06, still to analyze).
 - **Game:** *Age of Mythology: Retold*, Steam version (AppID `1934680`, buildid `23996698`, `AoMRT_s.exe` PE32+ x64, BANG engine + RelicLink).
 - **Behavior reference:** the original Steam executable ([main rule](../AGENTS.md#main-rule-fidelity-to-the-original)).
+- **Optional mods** live in [`../macky-mods`](../macky-mods/AGENTS.md), not here. First one: LAN multiplayer.
 
 ## How we work
 

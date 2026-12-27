@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Build a local "Age of Mythology Retold.app" around macky-core's x64 host, with the game's own icon.
 
-    make_app.py --core <macky-core checkout, built> --exe <AoMRT_s.exe> --run <folder> --profile <folder> [--modules b] [--out build]
+    make_app.py --core <macky-core checkout, built> --exe <AoMRT_s.exe> --run <folder> --profile <folder> [--modules b] [--sign-in <XboxSignIn>] [--out build]
 
 --run holds the translated modules (native/aom-snap-<modules>.dylib and dlls-<modules>, built with the same macky-core); --profile is copied, once, as the app's own
 profile in ~/Library/Application Support/MackyGames/AoMRetold, so the app never writes to the player's Windows folders.
@@ -31,6 +31,10 @@ export MACKY_X64_AOM_PROFILE="$state/profile"
 export MACKY_X64_NATIVE={run}/native/aom-snap-{modules}.dylib MACKY_X64_DLL_MODULES={run}/dlls-{modules}
 export MACKY_X64_SHADER_CACHE={shaders}
 export MACKY_X64_AOM_D3D12=1 MACKY_X64_AOM_WINDOW=1 MACKY_X64_AOM_STEPS=1500000000000 MACKY_MSGBOX=ok
+if [[ -x "$here/XboxSignIn" ]]; then # the window the game asks for to sign in, and the session it keeps (never in the profile: it is copied for tests)
+    export MACKY_X64_CHILD_PROGRAMS="TestWebClient.exe=$here/XboxSignIn;WebClient.exe=$here/XboxSignIn"
+    export MACKY_X64_CREDENTIALS="$state/account/credentials.bin"
+fi
 export MACKY_DEV_CONSOLE="${{MACKY_DEV_CONSOLE:-1}}" SteamAppId=1934680
 exec "$here/AoMRetold" aom >"$state/last-session.log" 2>&1
 """
@@ -61,6 +65,7 @@ def main():
         p.add_argument("--" + name, type=Path, required=True)
     p.add_argument("--shaders", type=Path, help="shader cache (default: <run>/shader_cache)")
     p.add_argument("--modules", default="b", help="name of the translated modules in --run")
+    p.add_argument("--sign-in", type=Path, help="XboxSignIn, built in ../xbox-bridge with `swift build -c release`")
     p.add_argument("--out", type=Path, default=Path(__file__).parent.parent / "build")
     a = p.parse_args()
     core, run = a.core.resolve(), a.run.resolve()
@@ -74,6 +79,8 @@ def main():
     (resources / "locale/macky").mkdir(parents=True, exist_ok=True)
     shutil.copy2(core / "build/test_x64_hybrid", macos / "AoMRetold")
     shutil.copy2(core / "build/macky_basic.metallib", resources)
+    if a.sign_in:
+        shutil.copy2(a.sign_in, macos / "XboxSignIn")
     for table in (core / "locale").glob("*.strings"):
         shutil.copy2(table, resources / "locale/macky")
     quote = lambda path: "'" + str(path).replace("'", "'\\''") + "'"

@@ -25,10 +25,13 @@ Tested implementation with `AppKit` + `WebKit` (`WKWebView`, Safari's engine):
 
 ### Integration in the native port (`xbox-bridge` + `macky-core`)
 
-No Wine and no intermediate `WebClient.exe`:
-1. When the game (run by `macky-core`) calls `CreateProcessW` on `WebClient.exe` / `TestWebClient.exe` with `stdout` redirected to a pipe, the shim intercepts the call and delegates to `xbox-bridge`.
-2. `xbox-bridge` runs the native `WKWebView` view (same logic as `XboxLogin.swift`) and returns the captured URL or `USER_CANCEL` directly to the `stdout` pipe of the simulated child process.
-3. Phase 0 will confirm whether *AoM Retold* uses only `WebClient.exe` / `TestWebClient.exe` or also loads `WebView2Loader.dll` in process.
+No Wine and no `WebClient.exe`:
+
+1. `0x14280fc20` builds the command: `WebClient.exe` if it exists, else `TestWebClient.exe`. It gives the child three pipes, reads them from two threads, waits for the process without a limit, and ends the readers with `CancelSynchronousIo` (they only leave on error 995). It does not look at the exit code.
+2. `macky-core` starts the Mac program that `MACKY_X64_CHILD_PROGRAMS` (`name=path;...`) gives for that name, with the same arguments, pipes and waits. The address is never logged: it holds a one-time code.
+3. That program is `XboxSignIn` of `xbox-bridge`. Its answer is the address, or `USER_CANCEL`. An empty answer is an error for the game ("Response was empty").
+
+`tools/make_app.py --sign-in <XboxSignIn>` puts it in the app. Without it the game stays signed out, as in every test run.
 
 ## 3. Xbox session persistence (`CredEnumerateW`)
 
@@ -37,3 +40,5 @@ During the earlier tests we found that the Xbox/XAL library stores the device ke
 - **Critical detail:** the game passes a filter with a prefix wildcard (e.g. `prefijo*`) that must be compared case-insensitively (`_wcsnicmp` if it ends in `*`, `_wcsicmp` if it is exact).
 - If `CredEnumerateW` does not support the prefix filter and returns `ERROR_NOT_FOUND`, the Xbox library creates a new key and signs out on every launch.
 - **Requirement for `macky-core` (`win32_shims` / `advapi32`):** implement `CredWriteW`, `CredReadW`, `CredEnumerateW` (with full `prefijo*` filter support), `CredDeleteW` and `CredFree`, backed by the macOS Keychain or secure per-game local storage.
+
+**Done in `macky-core`:** the credentials go to the file `MACKY_X64_CREDENTIALS` names, readable only by the user (0600). The app uses `~/Library/Application Support/MackyGames/AoMRetold/account/credentials.bin`, outside the profile, because profiles are copied for tests. Not the Keychain: macOS would ask for permission after every rebuild of an app without a developer signature.

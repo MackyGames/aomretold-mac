@@ -76,13 +76,17 @@ Across the whole executable, 1,862 functions read that object. Most of the ones 
 
 **Recommendation: A.** It is likely smaller, does not depend on the official protocol and works the same on the three systems. B stays as a fallback if the direct calls turn out to be too many.
 
-There is also a screen that hosts or joins directly, without the lobby (`0x140911270`): it reads "GameSettings", checks the Game CRC and calls host or join depending on a flag. It is the best example to follow; whether anything still opens it is unknown.
+### Leftovers from older versions
+
+- **"MPGameSetup", game mode 5** (`0x140911020`, registered at `0x1402c0b1c`): on entry (`0x140911270`) it reads "GameSettings", takes the Game CRC and calls the match's host or join directly, depending on a flag. It is the best example to follow. It still goes through the current session object, and whether anything opens it is unknown.
+- **`doMPSetup(useESO, useRelicLink)`** (`0x140680ed0`): ruled out as a hidden LAN mode. It checks for a network route and then opens mode 28 or 29 depending on the first value; it has no direct-connection branch.
 
 ## Next
 
 1. List the 33 direct calls one by one: what each asks and what a LAN match should answer.
 2. Follow a skirmish from the button to the start, to see which answers the offline case already gives.
 3. Describe the player object the lookups return.
-4. Then write the connection itself, outside the game, with tests: it needs no Mac turn.
+4. Compare with *Age of Mythology: Extended Edition* (Esteban is downloading it), as a reference only: does it keep an older session object, and how did its LAN screens work?
+5. Then write the connection itself, outside the game, with tests: it needs no Mac turn.
 
 The addresses are valid only for this buildid.

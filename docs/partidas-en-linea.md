@@ -1,6 +1,6 @@
 # Online matches
 
-What an online match needs, what kept ours from working, and what only a live match can prove. Addresses are of buildid `23996698`, version 100.19.18883.0 (608707).
+What an online match needs, what kept ours from working, and what only a live match can prove. Addresses are of buildid `26901076`, version 100.19.18883.0 (608707).
 
 ## `BattleServer.exe`: LAN only
 

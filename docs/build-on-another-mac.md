@@ -5,8 +5,8 @@ For a player with their own copy of the game on Steam. Everything translated fro
 ## 1. What it needs
 - Apple chip, macOS 26 or later, and Apple's Command Line Tools (`xcode-select --install`, about 1.3 GB). **Full Xcode is not needed.**
 - `brew install cmake ninja sdl2 pkg-config openssl@3 bison flex`, and Python 3 with Pillow (`make_app.py` draws the icon).
-- [Metal Shader Converter](https://developer.apple.com/metal/shader-converter/) 4.0.3, which installs `/usr/local/lib/libmetalirconverter.dylib`.
-- Steam for Mac open, signed in with the account that owns the game. The Windows files of the game on a disk (buildid 23996698 is the one tested).
+- [Metal Shader Converter](https://developer.apple.com/metal/shader-converter/) 4.0.4, which installs `/usr/local/lib/libmetalirconverter.dylib`.
+- Steam for Mac open, signed in with the account that owns the game. The Windows files of the game on a disk (buildid 26901076 is the one tested; with another one, update the game in Steam first).
 - About 15 GB free for sources, objects and modules (estimate).
 
 ## 2. Repos, side by side in one folder

@@ -18,7 +18,9 @@ The service only returns matches whose creator has the same `appBinaryChecksum`,
 | Data CRC | `0xF8FF521C` | `0xF8FF521C` |
 | Mod CRC | 0 | 0 |
 
-Game CRC (`0x1402ce740`) is the XOR of the CRC32 of the build number, the constant 4, the rule files in `Data.bar`, `game.cfg`, `production.cfg` and the random maps listed in `resources.xml` (`0x1401bebf0`). Recomputed outside the game, ours is exactly that sum without the 40 files of the 20 DLC maps, which are encrypted with AES (`0x1405bc530`). The game keeps their key as a CNG `OpaqueKeyBlob` and our `BCryptExportKey` / `BCryptImportKey` refused that format. So those maps could not be opened either.
+Game CRC (`0x1402ce740`) is the XOR of the CRC32 of the build number, the constant 4, the rule files in `Data.bar`, `game.cfg`, `production.cfg` and the random maps listed in `resources.xml` (`0x1401bebf0`). Recomputed outside the game, ours is exactly that sum without the 40 files of the 20 DLC maps, which are encrypted with AES (`0x1405bc530`). The game makes their key from a 64-byte secret, and our `BCryptGenerateSymmetricKey` refused anything longer than 32 bytes, where Windows ignores the rest ([documented](https://learn.microsoft.com/en-us/windows/win32/api/bcrypt/nf-bcrypt-bcryptgeneratesymmetrickey)). It then keeps the key as an `OpaqueKeyBlob`, which we refused too. So those maps could not be opened either.
+
+**Fixed and verified (2026-12-26, run 70):** the game now logs `0xF877F4BB`, the same as under NotProton. Seeing real matches in the list still needs Esteban's live test.
 
 ## Staying in step
 
@@ -30,7 +32,6 @@ Every machine runs the whole simulation and only the orders travel, so one diffe
 
 ## To check in a live match (Esteban)
 
-1. `MythLog.txt` must say `Game CRC version set to … (0xF877F4BB)`.
-2. Multiplayer > Browse Games > Reset Filters: the list must show matches.
-3. Join a casual match, not ranked, and play 15 minutes or more with combat. No "Out of sync" message.
-4. Host one and have somebody on Windows join.
+1. Multiplayer > Browse Games > Reset Filters: the list must show matches.
+2. Join a casual match, not ranked, and play 15 minutes or more with combat. No "Out of sync" message.
+3. Host one and have somebody on Windows join.

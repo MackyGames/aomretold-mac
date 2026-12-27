@@ -6,9 +6,12 @@ Requirement (Esteban): the resulting mod must work on Mac (`macky-core`), Window
 
 ## Short answer
 
-- The original has no LAN mode a player can reach, and its LAN code still needs the lobby service. Playing without internet means running that service inside the house.
-- **Recommendation:** one player hosts [ageServer](https://github.com/luskaner/ageServer) (formerly ageLANServer) as a separate, unmodified program. Windows and Linux join with its own launcher; our Mac port joins with a switch of ours, off by default.
-- **One question decides the project:** does the game sign in to a local server while the real Steam client is in Offline Mode? ageServer's author says full offline play needs a Steam emulator ([README](https://github.com/luskaner/ageServer/blob/2779909b3c1b6c23c73bcfe002943037f6c0a306/README.md)). We do not use one, because it fakes the licence. If the answer is no, the honest version is "Steam online, match on the LAN".
+- The original has no LAN mode a player can reach, and its leftover LAN code still needs the online lobby service.
+- **Recommendation (Esteban's idea, 2026-12-26):** our own "LAN Multiplayer" button in the Play menu, with direct play between machines. It skips the online lobby, so no Steam ticket, Xbox session or replacement server is involved. Each player still opens the game with their real Steam copy.
+- **Why it looks possible:** the match sends its traffic through one replaceable part (section 6). We would write another version of it for the local network. The room still has other ties to the online library that must be mapped first.
+- **Main unknown:** whether the game on Windows and Linux accepts our library. If its protection rejects it, we do not bypass it; [ageServer](https://github.com/luskaner/ageServer) is plan B there.
+
+This replaces the first version of this study, which recommended ageServer as the main path.
 
 ## 1. What the game requires today
 
@@ -50,7 +53,7 @@ Reviewed at commit `2779909`; latest release v2.0.2.
 | Licence check | Off by default. `cached` forwards the player's sign-in to the official servers and, when they cannot be reached, accepts it for 30 days ([source](https://github.com/luskaner/ageServer/blob/2779909b3c1b6c23c73bcfe002943037f6c0a306/server/internal/routes/router/authMiddleware.go)). The host therefore handles each player's Steam ticket: play only with people you trust. |
 | Its own licence | AGPL-3.0. We can run it as a separate program; we cannot copy its code into our MIT repos. |
 
-**Use it as is.** Three limits:
+**If plan B is needed, use it as is.** Three limits:
 
 - It ships catalogues captured from the official service. They must not enter our repos.
 - Its data must follow each game update, so a new patch can break LAN play until it is updated.
@@ -59,6 +62,8 @@ Reviewed at commit `2779909`; latest release v2.0.2.
 **Inside our port, the system stays untouched.** The redirection fits in our name lookup (`x64_shims_ws2_32.cpp:404`), and the extra certificate can be added to what the game reads as `cacert.pem` and to our WinHTTP check. No `hosts` edit, no system certificate, no administrator, no game file changed.
 
 ## 4. Scenarios
+
+The "installs" column describes plan B (ageServer). With our own LAN mode, every player installs the same mod: built into our port on Mac, a library beside the game on Windows and Linux.
 
 Nothing here has been played yet. "Expected" is what the evidence supports.
 
@@ -80,49 +85,78 @@ Every machine needs its own Steam account that owns the game, and the same game 
 |---|---|
 | Steam emulator (Goldberg, gbe_fork) | **Discarded:** fakes the licence |
 | Replacing the key inside the game (`AgeFakeSignKey.dll`) | **Discarded:** touches the protection. Not needed for a stock client |
-| Injected DLLs in general | **Discarded:** they load through that emulator |
+| ageServer's companion DLLs | **Discarded:** they load through that emulator |
+| Our own library inside the game (Windows, Linux) | Acceptable only if the game starts normally with it. If the protection rejects it, we stop; no bypass |
 | Faking an Xbox session | **Discarded**, and not needed according to the logs |
-| Local server with no licence check | **Esteban's decision.** Proposed: `cached`, so every player proves ownership online at least every 30 days |
-| Local replacement of the official service | **Esteban's decision.** Not in the original, so it is an optional mod, off by default. ageServer gives no guarantee against bans |
-| Bundling ageServer in our download | **Esteban's decision.** Proposed: no; link to its release page |
+| Plan B: local server with no licence check | **Esteban's decision.** Proposed: `cached`, so every player proves ownership online at least every 30 days |
+| Plan B: local replacement of the official service | **Esteban's decision.** Not in the original, so it is an optional mod, off by default. ageServer gives no guarantee against bans |
+| Plan B: bundling ageServer in our download | **Esteban's decision.** Proposed: no; link to its release page |
 
-The local server grants content and progress that are not real. The LAN mode must use a separate profile and never write to Steam Cloud.
+The plan B server grants content and progress that are not real. Either LAN mode must use a separate profile and never write to Steam Cloud.
 
-## 6. Recommendation
+## 6. Recommendation: our own LAN mode
 
-**ageServer as the shared server, plus a small connector of ours for the Mac.** It is the only path that serves the three systems without writing and maintaining a whole lobby service, and it needs no change to the game's protection.
+### Why it fits the game
 
-Size: S = up to a few hundred lines, M = several hundred.
+- The match (`BMPGame`) holds one session object at offset `0xC0` and calls it to host (`+0x20`, from `0x1424b9310`) and to join (`+0x28`, from `0x1424b9550`).
+- That object follows an abstract interface (`0x144838eb0`): 29 of its 45 functions are empty and must be supplied. The game supplies them with `BSessionRelicLink` (`0x144838aa0`). It is created and stored in one place, `0x140398260`.
+- A LAN version supplies the same functions over our own connection. The match, the turn system and the rules stay the game's own.
+- The code also has an "offline hosting" branch (`0x142618752`), consistent with skirmish working without the service.
+
+**It is not the only tie to RelicLink.** Hosting and joining also call the global object at `0x14544a668` first (`0x1424b9353`, `0x1424b9583`), and the room code around them uses it more (`0x1424c7f00`). How much of that a LAN match needs, and what each of the 29 functions must do, is the first piece of work. It decides the real size of the project.
+
+### The button
+
+Esteban's decision: above **Load**, in the same style.
+
+- Load is a `PanelButton` with the `ButtonPanelSmall` style, in the stack at `MainMenu_PlayContentPage.xaml:244-267`. Ours goes before line 245 with that style. Label: "LAN MULTIPLAYER" / "MULTIJUGADOR LAN".
+- It must not depend on `IsMultiplayerAvailable`, so it stays enabled without internet.
+- Load, Continue and Replays move down one place. In Esteban's screenshot (1899x980) the column would end about 10 px above the chat box, so smaller windows need checking.
+- Longshot shows the same pattern: `pauseMenu.addButton()` adds an entry that looks like the game's own (`docs/modding/pause-menu.md`). It is GPL, so we take the idea and not the code.
+- How the click reaches our code, and how the changed screen is loaded without editing the game's files, are not verified.
+
+### The flow
+
+1. LAN Multiplayer → **Create match** or **Join match**.
+2. Join lists the matches found on the network, with the option to type an address.
+3. The host uses the game's own match setup; players choose god, team and colour.
+4. Before starting, both sides compare game version and Game CRC. If they differ, the message says what differs instead of failing mid-match.
+
+### Steps
+
+Size: S = up to a few hundred lines, M = several hundred, L = more than a thousand.
 
 | # | Step | Where | Size |
 |---|---|---|---|
-| 0 | **Gate:** on Windows or NotProton, with stock ageServer and real Steam: (a) all online, (b) internet cut after sign-in, (c) Steam in Offline Mode from the start | Test only | S |
-| 1 | Finish the Game CRC and maths match | `macky-core`, in progress | — |
-| 2 | Per-process name redirection and extra certificate, generic and off by default | `macky-core` | S–M |
-| 3 | AoM domain list, separate profile, no Steam Cloud | `aomretold-mac` | S |
-| 4 | "LAN match" option: find a server (UDP 31978) or enter its address, with clear errors | `aomretold-mac` | M |
-| 5 | Player guide for Mac, Windows and Linux, with the supported ageServer version | `aomretold-mac` | S |
+| 0 | Document the session interface and what skirmish and online send through it | `aomretold-mac` docs | M |
+| 1 | **Gate:** on Windows and Proton, does the game start with a harmless library of ours loaded? If the protection rejects it, stop there | Test only | S |
+| 2 | Finish the Game CRC and maths match | `macky-core`, in progress | — |
+| 3 | LAN session: discovery, connection, ordered delivery, disconnection. Portable C++, shared by the three systems | `aomretold-mac` | L |
+| 4 | Connect it on Mac, with a generic way to add guest-callable objects and replace a screen file | `macky-core` + `aomretold-mac` | M |
+| 5 | Button and create/join screens | `aomretold-mac` | M |
+| 6 | Windows and Linux library, the same one under Proton | `aomretold-mac` | M |
 
-How to read step 0:
+Mac – Mac comes first because it does not depend on the gate. The addresses belong to buildid 23996698: each game update needs them found again, and the mod must switch itself off on an unknown version.
 
-- **(c) works:** full LAN play with no internet.
-- **Only (b) works:** connect briefly, for example through a phone, then play with no internet.
-- **Only (a) works:** the match stays on the LAN but Steam needs internet. Esteban decides whether that is worth building.
+### Limits
 
-Steps 2–5 start only after step 0. Writing our own server is a later option, only if ageServer stops being maintained.
+- The real licence check at startup stays. Starting with Steam in Offline Mode is expected to work, as for single player; not verified.
+- No protection code is changed or bypassed.
+- No achievements, ranking or progress from LAN matches, and no writes to Steam Cloud.
+- It is an optional mod: with it off, the menu and the online game are the original's.
 
 ### How it is tested
 
-1. One Mac with the server on the same machine: sign in, open the lobby browser, create a room.
-2. Mac – Mac, then Mac – NotProton, Mac – Windows and Mac – Linux.
-3. Each pair plays at least 15 minutes with combat, with no "Out of sync" and the same Game CRC in both `MythLog.txt` files.
-4. Repeat with the router disconnected from the internet, in the mode step 0 allowed.
-5. With the switch off, confirm the game talks to the official servers as before.
-6. After each run, `cloud_log.txt` shows no upload for AppID 1934680.
+1. Two copies on one Mac, or two Macs: find, join, start.
+2. Mac – Mac, then Mac – NotProton, Mac – Windows and Mac – Linux: at least 15 minutes with combat, no "Out of sync".
+3. Repeat with no internet and Steam in Offline Mode.
+4. Unplug one player mid-match: the other gets a clear message.
+5. With the mod off, the menu and online play are unchanged. `cloud_log.txt` shows no upload for AppID 1934680.
 
 ## Not verified
 
-- Steam tickets and sign-in in Offline Mode. Valve's [documentation](https://partner.steamgames.com/doc/api/ISteamUser) says real-time services are off without a connection, but not what happens to tickets.
+- Whether the protection accepts a library or a replaced session object on Windows and Proton.
+- For plan B: Steam tickets and sign-in in Offline Mode. Valve's [documentation](https://partner.steamgames.com/doc/api/ISteamUser) says real-time services are off without a connection, but not what happens to tickets.
 - That buildid 23996698 works with ageServer v2.0.2. The environment name matches its supported range.
 - How the original behaves offline on a real Windows PC. No log of an offline start exists.
 - The `cached` mode with this game: read in its code, never run.

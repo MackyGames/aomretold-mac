@@ -10,7 +10,7 @@ For a player with their own copy of the game on Steam. Everything translated fro
 - About 15 GB free for sources, objects and modules (estimate).
 
 ## 2. Repos, side by side in one folder
-`macky-core`, `aomretold-mac` and `xbox-bridge`. Until their pull requests are merged, building without Xcode needs `macky-core` on `feat/build-without-xcode` and `aomretold-mac` on `feat/portable-app`; `xbox-bridge` on `main`.
+`macky-core`, `aomretold-mac` and `xbox-bridge`. `macky-core` (`5bf6734` or later) and `xbox-bridge` on `main`; `aomretold-mac` on `feat/portable-app` until its pull request is merged.
 
 ## 3. DirectX Shader Compiler
 ```bash

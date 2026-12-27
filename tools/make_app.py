@@ -16,7 +16,7 @@ import shutil
 import subprocess
 from pathlib import Path
 
-from PIL import Image
+from PIL import Image, ImageDraw
 
 NAME = "Age of Mythology Retold"
 
@@ -88,9 +88,30 @@ def bundle_libraries(binary, frameworks, dxc):
         subprocess.run(["codesign", "--force", "--sign", "-", lib], check=True, capture_output=True)
 
 
+def build_plain_icon(tools, exe, work, resources):
+    """The same icon as an .icns, with what macOS brings: actool comes only with full Xcode."""
+    subprocess.run(["python3", tools / "extract_icon.py", exe, work / "aom.ico", work / "aom.png"], check=True)
+    canvas = Image.new("RGBA", (1024, 1024), (0, 0, 0, 0))
+    plate = Image.new("RGBA", (1024, 1024), (30, 25, 23, 255))
+    mask = Image.new("L", (1024, 1024), 0)
+    ImageDraw.Draw(mask).rounded_rectangle((100, 100, 924, 924), 185, fill=255)
+    art = Image.open(work / "aom.png").convert("RGBA").resize((676, 676), Image.LANCZOS)
+    plate.alpha_composite(art, (174, 174))
+    canvas.paste(plate, (0, 0), mask)
+    iconset = work / "AppIcon.iconset"
+    iconset.mkdir(exist_ok=True)
+    for size in (16, 32, 128, 256, 512):
+        canvas.resize((size, size), Image.LANCZOS).save(iconset / f"icon_{size}x{size}.png")
+        canvas.resize((2 * size, 2 * size), Image.LANCZOS).save(iconset / f"icon_{size}x{size}@2x.png")
+    subprocess.run(["iconutil", "-c", "icns", iconset, "-o", resources / "AppIcon.icns"], check=True)
+
+
 def build_icon(exe, work, resources):
     """The icon of the exe, whole and unretouched, on a background of its own dark tone."""
     tools = Path(__file__).parent
+    if subprocess.run(["xcrun", "--find", "actool"], capture_output=True).returncode != 0:
+        build_plain_icon(tools, exe, work, resources)
+        return
     icon = work / "AppIcon.icon"
     (icon / "Assets").mkdir(parents=True, exist_ok=True)
     subprocess.run(["python3", tools / "extract_icon.py", exe, work / "aom.ico", work / "aom.png"], check=True)

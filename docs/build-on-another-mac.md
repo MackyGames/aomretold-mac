@@ -3,14 +3,14 @@
 For a player with their own copy of the game on Steam. Everything translated from the game is made on that Mac, from that copy, and is never shared or put in a repo. The commands come from the build scripts used on the M4 Pro (24 GB); **the whole sequence has not been run on a second Mac yet**.
 
 ## 1. What it needs
-- Apple chip, macOS 26 or later, Xcode with the Metal Toolchain (`xcodebuild -downloadComponent MetalToolchain`).
+- Apple chip, macOS 26 or later, and Apple's Command Line Tools (`xcode-select --install`, about 1.3 GB). **Full Xcode is not needed.**
 - `brew install cmake ninja sdl2 pkg-config openssl@3 bison flex`, and Python 3 with Pillow (`make_app.py` draws the icon).
 - [Metal Shader Converter](https://developer.apple.com/metal/shader-converter/) 4.0.3, which installs `/usr/local/lib/libmetalirconverter.dylib`.
 - Steam for Mac open, signed in with the account that owns the game. The Windows files of the game on a disk (buildid 23996698 is the one tested).
 - About 15 GB free for sources, objects and modules (estimate).
 
 ## 2. Repos, side by side in one folder
-`macky-core`, `aomretold-mac` and `xbox-bridge`, all on `main`. `macky-core` must hold `646b7bb` or later.
+`macky-core`, `aomretold-mac` and `xbox-bridge`. Until their pull requests are merged, building without Xcode needs `macky-core` on `feat/build-without-xcode` and `aomretold-mac` on `feat/portable-app`; `xbox-bridge` on `main`.
 
 ## 3. DirectX Shader Compiler
 ```bash
@@ -25,7 +25,7 @@ cmake -S macky-core -B macky-core/build -DCMAKE_BUILD_TYPE=Release
 cmake --build macky-core/build -j 6
 (cd xbox-bridge && swift build -c release)
 ```
-The configure step must say that it found Metal Shader Converter, DirectX Shader Compiler and OpenSSL. `ctest --test-dir macky-core/build -j 4 --timeout 300`: only `x64_hybrid_aom` is expected to fail.
+The configure step may say `Metal compiler not used`, which is fine; it must say that it found Metal Shader Converter, DirectX Shader Compiler and OpenSSL. `ctest --test-dir macky-core/build -j 4 --timeout 300`: only `x64_hybrid_aom` is expected to fail.
 
 ## 5. Variables for the rest
 ```bash

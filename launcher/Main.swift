@@ -1,7 +1,7 @@
 // Age of Mythology: Retold on the launcher every game shares (macky-core, launcher/LauncherGame.swift): which copies it
-// takes, what it can do and how it looks. The whole window is the rock of the loading screen, carved (LauncherStone.swift):
-// while the game is prepared the rock cracks, and when it is ready the game is behind it. Of the player's copy it only
-// takes the logo, the picture and the fonts.
+// takes, what it can do and how it looks. The whole window is the rock of the loading screen, carved (LauncherStone.swift).
+// While the game is translated so is an inscription (Inscription.swift); home shows the expansions. Of the player's copy
+// it only takes the logo and the fonts.
 import SwiftUI
 
 private func rgb(_ hex: UInt32) -> Color {
@@ -26,37 +26,21 @@ private func rgb(_ hex: UInt32) -> Color {
         titleInk: gold, centersTitles: true, markInk: rgb(0x20160A), tracking: 0.3)
 }
 
-private let titleOfArt = 0.125  // the top of the picture is the game's title, which the launcher already shows
-
-/// The game behind the rock: the wall cracks as the preparation advances, and opens when it is ready.
-private struct Behind: View {
-    let skin: LauncherSkin, art: GameArt, done: Double
-    var body: some View {
-        if done >= 1, art["hero"] != nil { GamePicture(skin: skin, art: art, name: "hero", without: titleOfArt) }
-        else if let wall = art["wall\(min(80, Int(done * 5) * 20))"] {
-            PanelPicture(skin: skin) {
-                GeometryReader { g in  // the wall breaks above its middle: that point goes to the middle of the opening
-                    let tall = max(g.size.height, g.size.width * wall.size.height / wall.size.width), wide = tall * wall.size.width / wall.size.height
-                    Image(nsImage: wall).resizable().interpolation(.high).frame(width: wide, height: tall)
-                        .offset(x: (g.size.width - wide) / 2, y: min(0, max(g.size.height - tall, g.size.height / 2 - tall * 0.42)))
-                }
-            }
-            .accessibilityHidden(true)
-        } else { PanelPicture(skin: skin) { Carved(.wall) }.accessibilityHidden(true) }
-    }
-}
-
 @main @MainActor struct Main {
     static func main() {
         GameLauncher(
             title: "Age of Mythology: Retold", prefix: "aom", helper: "aom_launcher_helper", folder: "Age of Mythology Retold",
             sources: [(.steam, true), (.xbox, false)],
             editions: [.steam: "Age of Mythology: Retold"], steamApp: 1934680, steamGigabytes: 37,
+            packs: [.init(id: "2991170", name: "Immortal Pillars", group: "expansions"), .init(id: "2991180", name: "Heavenly Spear", group: "expansions"),
+                    .init(id: "4197940", name: "Obsidian Mirror", group: "expansions"),
+                    .init(id: "2991190", name: "New Gods Pack: Freyr", group: "gods"), .init(id: "3398380", name: "New Gods Pack: Demeter", group: "gods")],
+            packsAtHome: true,
             settings: [.fullscreen, .surround, .share],
             saves: { $0 + "/profile/Users/macky/Games/Age of Mythology Retold" },
             skin: stone,
-            picture: { art, skin, done in AnyView(Behind(skin: skin, art: art, done: done)) },
-            thinking: { art, skin, _, symbol in AnyView(SymbolPicture(skin: skin, picture: art["hero"], symbol: symbol, without: titleOfArt)) }
+            picture: { _, skin, done in AnyView(Inscription(skin: skin, done: done)) },
+            packIcon: { _, pack, _ in AnyView(Emblem(pack: pack.id)) }
         ).run()
     }
 }

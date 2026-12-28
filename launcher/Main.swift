@@ -1,6 +1,6 @@
 // Age of Mythology: Retold on the launcher every game shares (macky-core, launcher/LauncherGame.swift): which copies it
 // takes, what it can do and how it looks. The whole window is the rock of the loading screen, carved (LauncherStone.swift).
-// While the game is translated so is an inscription (Inscription.swift); home shows the expansions. Of the player's copy
+// While the game is translated so are some hieroglyphs (Inscription.swift); home shows the expansions. Of the player's copy
 // it only takes the logo and the fonts.
 import SwiftUI
 

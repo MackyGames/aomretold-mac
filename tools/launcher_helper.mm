@@ -132,7 +132,7 @@ std::vector<std::string> GameEnv(const std::string& profile) {
             "MACKY_METALLIB=" + App() + "/Resources/macky_basic.metallib",
             "MACKY_DXC_LIB=" + App() + "/Frameworks/libdxcompiler.dylib",
             "MACKY_X64_AOM_D3D12=1",
-            "MACKY_X64_AOM_STEPS=1500000000000",
+            "MACKY_X64_AOM_STEPS=1000000000000000000",
             "MACKY_MSGBOX=ok",
             "SteamAppId=" + std::to_string(kSteamApp)};
 }
@@ -230,6 +230,7 @@ int Play() {
     if (!SteamIsOpen()) return out.Failed("play", "store_closed"), static_cast<int>(macky::helper::PlayRefused::StoreClosed);
     auto env = GameEnv(State() + "/profile");
     env.push_back("MACKY_X64_AOM_WINDOW=1");
+    env.push_back("MACKY_STEAM_INVITES=1");  // invitations sent from a lobby reach the friend
     if (macky::helper::Value(State(), "surround") == "0") env.push_back("MACKY_AUDIO_ESPACIAL=0");
     env.push_back("MACKY_X64_NATIVE=" + macky::prepare::X64ModulePath(Translation(false), {Exe(), false, Snapshot()}));
     if (const std::string sign_in = App() + "/MacOS/XboxSignIn"; fs::exists(sign_in)) {

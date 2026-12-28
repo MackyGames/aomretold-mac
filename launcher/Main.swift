@@ -15,7 +15,6 @@ private func rgb(_ hex: UInt32) -> Color {
         title: "Age of Mythology: Retold", logo: art["logo"], backdrop: nil, backdropTint: [.clear],
         frame: [rgb(0x4A443D), rgb(0x3A352F)], glow: rgb(0xFFC67A).opacity(0.5), outline: dark,
         bevelLight: .white.opacity(0.2), bevelDark: .black.opacity(0.5), corner: 5, bulge: 4,  // on stone, room for the worn edges
-       
         strip: rgb(0x2A2622), card: rgb(0x2A2622), screen: rgb(0x2A2622), cardCorner: 4,
         ink: ink, buttonInk: ink,
         heading: { art.font("heading", $0) ?? .custom("Cochin-Bold", fixedSize: $0) },
@@ -27,11 +26,13 @@ private func rgb(_ hex: UInt32) -> Color {
         titleInk: gold, centersTitles: true, markInk: rgb(0x20160A), tracking: 0.3)
 }
 
+private let titleOfArt = 0.125  // the top of the picture is the game's title, which the launcher already shows
+
 /// The game behind the rock: the wall cracks as the preparation advances, and opens when it is ready.
 private struct Behind: View {
     let skin: LauncherSkin, art: GameArt, done: Double
     var body: some View {
-        if done >= 1, art["hero"] != nil { GamePicture(skin: skin, art: art, name: "hero") }
+        if done >= 1, art["hero"] != nil { GamePicture(skin: skin, art: art, name: "hero", without: titleOfArt) }
         else if let wall = art["wall\(min(80, Int(done * 5) * 20))"] {
             PanelPicture(skin: skin) {
                 GeometryReader { g in  // the wall breaks above its middle: that point goes to the middle of the opening
@@ -55,7 +56,7 @@ private struct Behind: View {
             saves: { $0 + "/profile/Users/macky/Games/Age of Mythology Retold" },
             skin: stone,
             picture: { art, skin, done in AnyView(Behind(skin: skin, art: art, done: done)) },
-            thinking: { art, skin, _, symbol in AnyView(SymbolPicture(skin: skin, picture: art["hero"], symbol: symbol)) }
+            thinking: { art, skin, _, symbol in AnyView(SymbolPicture(skin: skin, picture: art["hero"], symbol: symbol, without: titleOfArt)) }
         ).run()
     }
 }

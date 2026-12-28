@@ -32,11 +32,12 @@ export MACKY_AOM_EXE={exe}
 export MACKY_X64_AOM_PROFILE="$state/profile"
 export MACKY_X64_NATIVE={run}/native/aom-snap-{modules}.dylib MACKY_X64_DLL_MODULES={run}/dlls-{modules}
 export MACKY_X64_SHADER_CACHE={shaders}
-export MACKY_X64_AOM_D3D12=1 MACKY_X64_AOM_WINDOW=1 MACKY_X64_AOM_STEPS=1500000000000 MACKY_MSGBOX=ok
+export MACKY_X64_AOM_D3D12=1 MACKY_X64_AOM_WINDOW=1 MACKY_X64_AOM_STEPS=1000000000000000000 MACKY_MSGBOX=ok
 if [[ -x "$here/XboxSignIn" ]]; then # the window the game asks for to sign in, and the session it keeps (never in the profile: it is copied for tests)
     export MACKY_X64_CHILD_PROGRAMS="TestWebClient.exe=$here/XboxSignIn;WebClient.exe=$here/XboxSignIn"
     export MACKY_X64_CREDENTIALS="$state/account/credentials.bin"
 fi
+export MACKY_STEAM_INVITES=1 # invitations sent from a lobby reach the friend
 export MACKY_DEV_CONSOLE="${{MACKY_DEV_CONSOLE:-1}}" SteamAppId=1934680
 exec "$here/AoMRetold" aom >"$state/last-session.log" 2>&1
 """
@@ -58,7 +59,7 @@ if [[ ! -d "$state/profile" ]]; then mkdir -p "$state" && cp -R "$data/profile" 
 export MACKY_AOM_EXE="$exe" MACKY_X64_AOM_PROFILE="$state/profile"
 export MACKY_X64_NATIVE="$data/aom-snap.dylib" MACKY_X64_DLL_MODULES="$data/dlls" MACKY_X64_SHADER_CACHE="$data/shader_cache"
 export MACKY_METALLIB="${here:h}/Resources/macky_basic.metallib" MACKY_DXC_LIB="${here:h}/Frameworks/libdxcompiler.dylib"
-export MACKY_X64_AOM_D3D12=1 MACKY_X64_AOM_WINDOW=1 MACKY_X64_AOM_STEPS=1500000000000 MACKY_MSGBOX=ok
+export MACKY_X64_AOM_D3D12=1 MACKY_X64_AOM_WINDOW=1 MACKY_X64_AOM_STEPS=1000000000000000000 MACKY_MSGBOX=ok
 export MACKY_X64_CHILD_PROGRAMS="TestWebClient.exe=$here/XboxSignIn;WebClient.exe=$here/XboxSignIn"
 export MACKY_X64_CREDENTIALS="$state/account/credentials.bin"
 export MACKY_PERF_LOG="${MACKY_PERF_LOG:-10}" MACKY_DEV_CONSOLE="${MACKY_DEV_CONSOLE:-1}" SteamAppId=1934680

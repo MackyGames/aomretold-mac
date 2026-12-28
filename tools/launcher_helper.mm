@@ -5,7 +5,7 @@
 //   prepare                 does it, step by step
 //   install_tools           opens Apple's installer of the Command Line Tools
 //   play                    becomes the game
-//   settings | set <surround|log|setup|language|root> <value> | texts <locale folder> | art [folder] | report <log> <zip>
+//   settings | set <fullscreen|surround|log|setup|language|root> <value> | texts <locale folder> | art [folder] | report <log> <zip>
 //
 // MACKY_AOM_STATE (another folder than Application Support) and MACKY_AOM_GAME (the copy's folder) are for tests.
 #import <CoreGraphics/CoreGraphics.h>
@@ -24,6 +24,7 @@
 #include "macky/locale.hpp"
 #include "macky/prepare_x64.hpp"
 #include "macky/stone_screen.hpp"
+#include "macky/window_layer.hpp"
 
 #include <sys/sysctl.h>
 #include <unistd.h>
@@ -230,6 +231,7 @@ int Play() {
     if (!SteamIsOpen()) return out.Failed("play", "store_closed"), static_cast<int>(macky::helper::PlayRefused::StoreClosed);
     auto env = GameEnv(State() + "/profile");
     env.push_back("MACKY_X64_AOM_WINDOW=1");
+    env.push_back("MACKY_X64_AOM_STATE=" + State());
     env.push_back("MACKY_STEAM_INVITES=1");  // invitations sent from a lobby reach the friend
     if (macky::helper::Value(State(), "surround") == "0") env.push_back("MACKY_AUDIO_ESPACIAL=0");
     env.push_back("MACKY_X64_NATIVE=" + macky::prepare::X64ModulePath(Translation(false), {Exe(), false, Snapshot()}));
@@ -257,7 +259,8 @@ macky::locale::Resolution Language() {
 int Settings() {
     const auto language = Language();
     const auto value = [](const char* key) { return macky::helper::Value(State(), key); };
-    out.Line(steps::Object().Text("result", "settings").Flag("surround", value("surround") != "0").Flag("log", value("log") != "0")
+    out.Line(steps::Object().Text("result", "settings").Flag("fullscreen", macky::ReadRememberedFullscreen(State()) == 1)
+                 .Flag("surround", value("surround") != "0").Flag("log", value("log") != "0")
                  .Flag("setup", value("setup") == "1").Flag("share_asked", true).Text("root", value("root")).Text("language", language.code)
                  .Text("language_choice", language.source == "saved" ? language.code : "").Text("state_dir", State()));
     return 0;
@@ -266,6 +269,7 @@ int Set(const std::string& key, const std::string& value) {
     std::error_code ec;
     const bool yes_or_no = (key == "surround" || key == "log" || key == "setup") && (value == "0" || value == "1");
     const bool ok = key == "language" ? (value.empty() ? (fs::remove(State() + "/idioma.cfg", ec), !ec) : macky::locale::WriteSavedLanguage(State(), value))
+                  : key == "fullscreen" ? (value == "0" || value == "1") && macky::WriteRememberedFullscreen(State(), value == "1")
                                       : (yes_or_no || key == "root") && macky::helper::SetValue(State(), key, value);
     return ok ? Settings() : (out.Failed("set", "write_error", key), 1);
 }
@@ -331,15 +335,8 @@ void SendFile(const char* kind, const std::string& name, const std::vector<uint8
     out.Line(steps::Object().Text("result", kind).Text("name", name).Text("data", [[NSData dataWithBytes:bytes.data() length:bytes.size()] base64EncodedStringWithOptions:0].UTF8String));
 }
 
-// What the game's own windows are made of (docs/launcher.md): its stone, its frames, its buttons and its fonts.
-void SendPieces(const std::string& ui) {
-    constexpr std::pair<const char*, const char*> kPieces[] = {
-        {"logo", "Main_Upper_Menu/Logo"}, {"stone", "OrnateFrames/ornatetexture"}, {"corners", "OrnateFrames/frame_ornate_corners"},
-        {"edge_across", "OrnateFrames/frame_ornate_edgehorizontal"}, {"edge_down", "OrnateFrames/frame_ornate_edgevertical"},
-        {"button", "Text_Button/Text_Button"}, {"button_focus", "Text_Button/Text_Button_Focus"}, {"button_off", "Text_Button/Text_Button_Disabled"},
-        {"button_main", "Ornate_Buttons/BtnOrnate_Sml_Focus"}, {"option", "Tabs/Ornate_TabButton_Normal"}, {"option_on", "Tabs/Ornate_TabButton_Selected"},
-        {"disc", "ProgressBars/Timer_Age_Base"}, {"bar_frame", "ProgressBars/ProgressBar_Frame"}, {"bar_fill", "ProgressBars/ProgressBar_Fill"},
-        {"flourish_left", "Pop_up_Window/Panel_Header_Flourish_L"}, {"flourish_right", "Pop_up_Window/Panel_Header_Flourish_R"}};
+// What the launcher takes from the game's own interface: its logo and its fonts.
+void SendLogoAndFonts(const std::string& ui) {
     constexpr std::pair<const char*, const char*> kFonts[] = {{"heading", "Fonts/constanb.ttf"}, {"text", "Fonts/segoeui.ttf"}};
     macky::formats::Bar pictures, resources;
     std::vector<uint8_t> bytes;
@@ -348,15 +345,14 @@ void SendPieces(const std::string& ui) {
         return i >= 0 && bar.Read(bar.Entries()[static_cast<size_t>(i)], bytes);
     };
     if (pictures.Open(ui + "UITextureCache4K.bar"))
-        for (const auto& [name, file] : kPieces)
-            if (read(pictures, std::string("resources/front_end/") + file + ".dds"))
-                if (CGImageRef image = Decode([NSData dataWithBytes:bytes.data() length:bytes.size()])) Send(name, image), CGImageRelease(image);
+        if (read(pictures, "resources/front_end/Main_Upper_Menu/Logo.dds"))
+            if (CGImageRef image = Decode([NSData dataWithBytes:bytes.data() length:bytes.size()])) Send("logo", image), CGImageRelease(image);
     if (resources.Open(ui + "UIResources.bar"))
         for (const auto& [name, file] : kFonts)
             if (read(resources, file)) SendFile("font", name, bytes);
 }
 
-// The loading screen's own wall, cracked as far as the preparation is, and the pieces above. Nothing is kept on disk.
+// The loading screen's own wall, cracked as far as the preparation is, the logo, the picture and the fonts. Nothing is kept on disk.
 int Art(const std::string& root) {
     const std::string hero = root + "/game/movies/splash/static_startup_splash4k_basegame.png";
     if (auto wall = macky::boot_screen::StoneScreen::Create({fs::exists(hero) ? hero : "", false, 7, true})) {
@@ -376,7 +372,7 @@ int Art(const std::string& root) {
         }
         CGColorSpaceRelease(rgb);
     }
-    if (!root.empty()) SendPieces(root + "/game/ui/");
+    if (!root.empty()) SendLogoAndFonts(root + "/game/ui/");
     if (CGImageRef picture = Decode([NSData dataWithContentsOfFile:@((root + "/game/movies/splash/static_startup_splash_basegame.png").c_str())])) {
         Send("hero", picture);
         CGImageRelease(picture);

@@ -52,7 +52,7 @@ private struct Behind: View {
             title: "Age of Mythology: Retold", prefix: "aom", helper: "aom_launcher_helper", folder: "Age of Mythology Retold",
             sources: [(.steam, true), (.xbox, false)],
             editions: [.steam: "Age of Mythology: Retold"], steamApp: 1934680, steamGigabytes: 37,
-            settings: [.fullscreen, .surround],
+            settings: [.fullscreen, .surround, .share],
             saves: { $0 + "/profile/Users/macky/Games/Age of Mythology Retold" },
             skin: stone,
             picture: { art, skin, done in AnyView(Behind(skin: skin, art: art, done: done)) },

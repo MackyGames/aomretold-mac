@@ -5,7 +5,7 @@
 //   prepare                 does it, step by step
 //   install_tools           opens Apple's installer of the Command Line Tools
 //   play                    becomes the game
-//   settings | set <fullscreen|surround|log|setup|language|root> <value> | texts <locale folder> | art [folder] | report <log> <zip>
+//   settings | set <fullscreen|surround|share|log|setup|language|root> <value> | texts <locale folder> | art [folder] | report <log> <zip>
 //
 // MACKY_AOM_STATE (another folder than Application Support) and MACKY_AOM_GAME (the copy's folder) are for tests.
 #import <CoreGraphics/CoreGraphics.h>
@@ -23,6 +23,7 @@
 #include "macky/launcher_helper.hpp"
 #include "macky/locale.hpp"
 #include "macky/prepare_x64.hpp"
+#include "macky/shared_cache.hpp"
 #include "macky/stone_screen.hpp"
 #include "macky/window_layer.hpp"
 
@@ -44,6 +45,9 @@ constexpr uint32_t kSteamApp = 1934680;
 constexpr const char* kShaders = "/game/render/ShaderCacheDX12.bar";
 // The DLLs of the copy the game spends time in (docs/build-on-another-mac.md).
 constexpr const char* kLibraries[] = {"ucrtbase", "fmod", "fmodstudio", "libHttpClient.Win32", "PlayFabCore.Win32", "PlayFabServices.Win32", "PartyWin"};
+// The shared cache of every MackyGames game (macky-core, infra/cache-worker) and the key its seeds are signed with.
+constexpr const char* kSharedCache = "https://macky-cache.mackygames.workers.dev";
+constexpr const char* kSeedPublicKeyHex = "82898c3481bd460fc1abd2ff06d8f6a2bd39dc8e52eac821bff8788dd03ea859";
 // Raise it when what a capture has to contain changes.
 constexpr const char* kCaptureVersion = "1";
 
@@ -96,6 +100,7 @@ const copies::Report& Copy() {
 std::string Exe() { return Copy().root + "/AoMRT_s.exe"; }
 std::string Snapshot() { return macky::DecryptedSnapshotPath(State(), Copy().exe_sha256); }
 std::string ShaderCache() { return State() + "/shader_cache"; }
+std::string PipelineList() { return App() + "/Resources/pso_list_d3d12.tsv"; }
 
 bool SteamIsOpen() {
     int mib[3] = {CTL_KERN, KERN_PROC, KERN_PROC_ALL};
@@ -217,7 +222,7 @@ steps::StepList Steps() {
     list.Add(macky::prepare::X64TranslateStep(Translation(false)));
     macky::d3d12::GraphicsStepOptions g;
     g.cache_dir = ShaderCache();
-    g.seed_list = App() + "/Resources/pso_list_d3d12.tsv";
+    g.seed_list = PipelineList();
     g.sources_key = [] { return macky::prepare::Sha256FileHex(Copy().root + kShaders); };
     g.sources = ShadersOfTheCopy;
     list.Add(macky::d3d12::GraphicsStep(std::move(g)));
@@ -232,6 +237,10 @@ int Play() {
     auto env = GameEnv(State() + "/profile");
     env.push_back("MACKY_X64_AOM_WINDOW=1");
     env.push_back("MACKY_X64_AOM_STATE=" + State());
+    // On closing, the game sends the pipelines it learned if the player said yes (macky/shared_cache.hpp).
+    env.push_back(std::string("MACKY_X64_CACHE_URL=") + kSharedCache);
+    env.push_back(std::string("MACKY_X64_SEED_KEY=") + kSeedPublicKeyHex);
+    env.push_back("MACKY_X64_PSO_LIST=" + PipelineList());
     env.push_back("MACKY_STEAM_INVITES=1");  // invitations sent from a lobby reach the friend
     if (macky::helper::Value(State(), "surround") == "0") env.push_back("MACKY_AUDIO_ESPACIAL=0");
     env.push_back("MACKY_X64_NATIVE=" + macky::prepare::X64ModulePath(Translation(false), {Exe(), false, Snapshot()}));
@@ -259,9 +268,11 @@ macky::locale::Resolution Language() {
 int Settings() {
     const auto language = Language();
     const auto value = [](const char* key) { return macky::helper::Value(State(), key); };
+    const auto share = macky::shared_cache::ReadConsent(State());
     out.Line(steps::Object().Text("result", "settings").Flag("fullscreen", macky::ReadRememberedFullscreen(State()) == 1)
                  .Flag("surround", value("surround") != "0").Flag("log", value("log") != "0")
-                 .Flag("setup", value("setup") == "1").Flag("share_asked", true).Text("root", value("root")).Text("language", language.code)
+                 .Flag("setup", value("setup") == "1").Flag("share", share == macky::shared_cache::Consent::Yes)
+                 .Flag("share_asked", share != macky::shared_cache::Consent::Unknown).Text("root", value("root")).Text("language", language.code)
                  .Text("language_choice", language.source == "saved" ? language.code : "").Text("state_dir", State()));
     return 0;
 }
@@ -270,6 +281,7 @@ int Set(const std::string& key, const std::string& value) {
     const bool yes_or_no = (key == "surround" || key == "log" || key == "setup") && (value == "0" || value == "1");
     const bool ok = key == "language" ? (value.empty() ? (fs::remove(State() + "/idioma.cfg", ec), !ec) : macky::locale::WriteSavedLanguage(State(), value))
                   : key == "fullscreen" ? (value == "0" || value == "1") && macky::WriteRememberedFullscreen(State(), value == "1")
+                  : key == "share" ? (value == "0" || value == "1") && macky::shared_cache::WriteConsent(State(), value == "1")
                                       : (yes_or_no || key == "root") && macky::helper::SetValue(State(), key, value);
     return ok ? Settings() : (out.Failed("set", "write_error", key), 1);
 }

@@ -62,6 +62,7 @@ export MACKY_METALLIB="${here:h}/Resources/macky_basic.metallib" MACKY_DXC_LIB="
 export MACKY_X64_AOM_D3D12=1 MACKY_X64_AOM_WINDOW=1 MACKY_X64_AOM_STEPS=1000000000000000000 MACKY_MSGBOX=ok
 export MACKY_X64_CHILD_PROGRAMS="TestWebClient.exe=$here/XboxSignIn;WebClient.exe=$here/XboxSignIn"
 export MACKY_X64_CREDENTIALS="$state/account/credentials.bin"
+export MACKY_STEAM_INVITES=1 # invitations sent from a lobby reach the friend
 export MACKY_PERF_LOG="${MACKY_PERF_LOG:-10}" MACKY_DEV_CONSOLE="${MACKY_DEV_CONSOLE:-1}" SteamAppId=1934680
 exec "$here/AoMRetold" aom >"$state/last-session.log" 2>&1
 """

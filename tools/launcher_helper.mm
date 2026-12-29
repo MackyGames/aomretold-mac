@@ -5,7 +5,7 @@
 //   prepare                 does it, step by step
 //   install_tools           opens Apple's installer of the Command Line Tools
 //   play                    becomes the game
-//   settings | set <surround|log|setup|language|root> <value> | texts <locale folder> | art [folder] | report <log> <zip>
+//   settings | set <fullscreen|surround|log|setup|language|root> <value> | texts <locale folder> | art [folder] | report <log> <zip>
 //
 // MACKY_AOM_STATE (another folder than Application Support) and MACKY_AOM_GAME (the copy's folder) are for tests.
 #import <CoreGraphics/CoreGraphics.h>
@@ -23,7 +23,8 @@
 #include "macky/launcher_helper.hpp"
 #include "macky/locale.hpp"
 #include "macky/prepare_x64.hpp"
-#include "macky/stone_screen.hpp"
+#include "macky/steam_bridge/steam_bridge.hpp"
+#include "macky/window_layer.hpp"
 
 #include <sys/sysctl.h>
 #include <unistd.h>
@@ -230,6 +231,7 @@ int Play() {
     if (!SteamIsOpen()) return out.Failed("play", "store_closed"), static_cast<int>(macky::helper::PlayRefused::StoreClosed);
     auto env = GameEnv(State() + "/profile");
     env.push_back("MACKY_X64_AOM_WINDOW=1");
+    env.push_back("MACKY_X64_AOM_STATE=" + State());
     env.push_back("MACKY_STEAM_INVITES=1");  // invitations sent from a lobby reach the friend
     if (macky::helper::Value(State(), "surround") == "0") env.push_back("MACKY_AUDIO_ESPACIAL=0");
     env.push_back("MACKY_X64_NATIVE=" + macky::prepare::X64ModulePath(Translation(false), {Exe(), false, Snapshot()}));
@@ -257,7 +259,8 @@ macky::locale::Resolution Language() {
 int Settings() {
     const auto language = Language();
     const auto value = [](const char* key) { return macky::helper::Value(State(), key); };
-    out.Line(steps::Object().Text("result", "settings").Flag("surround", value("surround") != "0").Flag("log", value("log") != "0")
+    out.Line(steps::Object().Text("result", "settings").Flag("fullscreen", macky::ReadRememberedFullscreen(State()) == 1)
+                 .Flag("surround", value("surround") != "0").Flag("log", value("log") != "0")
                  .Flag("setup", value("setup") == "1").Flag("share_asked", true).Text("root", value("root")).Text("language", language.code)
                  .Text("language_choice", language.source == "saved" ? language.code : "").Text("state_dir", State()));
     return 0;
@@ -266,6 +269,7 @@ int Set(const std::string& key, const std::string& value) {
     std::error_code ec;
     const bool yes_or_no = (key == "surround" || key == "log" || key == "setup") && (value == "0" || value == "1");
     const bool ok = key == "language" ? (value.empty() ? (fs::remove(State() + "/idioma.cfg", ec), !ec) : macky::locale::WriteSavedLanguage(State(), value))
+                  : key == "fullscreen" ? (value == "0" || value == "1") && macky::WriteRememberedFullscreen(State(), value == "1")
                                       : (yes_or_no || key == "root") && macky::helper::SetValue(State(), key, value);
     return ok ? Settings() : (out.Failed("set", "write_error", key), 1);
 }
@@ -277,6 +281,22 @@ uint64_t SizeOf(const std::string& folder) {
     macky::install::ListTree(folder, &tree);
     return tree.bytes;
 }
+// Every copy has the files of every expansion: the store says which ones the player has. Its last answer is kept, for when
+// it is closed. Without any answer they are unknown, which is not the same as not having them.
+constexpr macky::steam_bridge::AppId_t kExpansions[] = {2991170, 2991180, 4197940, 2991190, 3398380};
+void AddExpansions(steps::Object& o) {
+    if (SteamIsOpen())
+        if (const auto owned = macky::steam_bridge::OwnedApps({std::begin(kExpansions), std::end(kExpansions)})) {
+            std::string all = "none";
+            for (const auto id : *owned) all += "," + std::to_string(id);
+            if (all != macky::helper::Value(State(), "expansions")) macky::helper::SetValue(State(), "expansions", all);
+        }
+    const std::string known = macky::helper::Value(State(), "expansions");
+    std::vector<std::string> packs;
+    for (const auto id : kExpansions)
+        if (known.find("," + std::to_string(id)) != std::string::npos) packs.push_back(std::to_string(id));
+    o.List("packs", packs).Flag("packs_unknown", known.empty());
+}
 // It is played from where it is, so every copy is "in place": nothing is copied, and nothing there is ours to delete.
 void SendCopy(const copies::Report& c, bool from_steam) {
     const std::string state = c.state == copies::State::Ok ? "ok" : c.state == copies::State::Missing ? "not_the_game" : std::string(copies::StateName(c.state)).substr(5);
@@ -284,6 +304,7 @@ void SendCopy(const copies::Report& c, bool from_steam) {
     o.Text("result", "copy").Text("state", state);
     if (c.state != copies::State::Missing)
         o.Flag("in_place", true).Text("source", from_steam ? "steam" : "pc").Text("root", c.root).Text("exe", c.root + "/AoMRT_s.exe").Number("bytes", static_cast<int64_t>(SizeOf(c.root)));
+    if (c.state != copies::State::Missing) AddExpansions(o);
     out.Line(o);
 }
 int Scan() {
@@ -331,15 +352,8 @@ void SendFile(const char* kind, const std::string& name, const std::vector<uint8
     out.Line(steps::Object().Text("result", kind).Text("name", name).Text("data", [[NSData dataWithBytes:bytes.data() length:bytes.size()] base64EncodedStringWithOptions:0].UTF8String));
 }
 
-// What the game's own windows are made of (docs/launcher.md): its stone, its frames, its buttons and its fonts.
-void SendPieces(const std::string& ui) {
-    constexpr std::pair<const char*, const char*> kPieces[] = {
-        {"logo", "Main_Upper_Menu/Logo"}, {"stone", "OrnateFrames/ornatetexture"}, {"corners", "OrnateFrames/frame_ornate_corners"},
-        {"edge_across", "OrnateFrames/frame_ornate_edgehorizontal"}, {"edge_down", "OrnateFrames/frame_ornate_edgevertical"},
-        {"button", "Text_Button/Text_Button"}, {"button_focus", "Text_Button/Text_Button_Focus"}, {"button_off", "Text_Button/Text_Button_Disabled"},
-        {"button_main", "Ornate_Buttons/BtnOrnate_Sml_Focus"}, {"option", "Tabs/Ornate_TabButton_Normal"}, {"option_on", "Tabs/Ornate_TabButton_Selected"},
-        {"disc", "ProgressBars/Timer_Age_Base"}, {"bar_frame", "ProgressBars/ProgressBar_Frame"}, {"bar_fill", "ProgressBars/ProgressBar_Fill"},
-        {"flourish_left", "Pop_up_Window/Panel_Header_Flourish_L"}, {"flourish_right", "Pop_up_Window/Panel_Header_Flourish_R"}};
+// What the launcher takes from the game's own interface: its logo and its fonts.
+void SendLogoAndFonts(const std::string& ui) {
     constexpr std::pair<const char*, const char*> kFonts[] = {{"heading", "Fonts/constanb.ttf"}, {"text", "Fonts/segoeui.ttf"}};
     macky::formats::Bar pictures, resources;
     std::vector<uint8_t> bytes;
@@ -348,39 +362,16 @@ void SendPieces(const std::string& ui) {
         return i >= 0 && bar.Read(bar.Entries()[static_cast<size_t>(i)], bytes);
     };
     if (pictures.Open(ui + "UITextureCache4K.bar"))
-        for (const auto& [name, file] : kPieces)
-            if (read(pictures, std::string("resources/front_end/") + file + ".dds"))
-                if (CGImageRef image = Decode([NSData dataWithBytes:bytes.data() length:bytes.size()])) Send(name, image), CGImageRelease(image);
+        if (read(pictures, "resources/front_end/Main_Upper_Menu/Logo.dds"))
+            if (CGImageRef image = Decode([NSData dataWithBytes:bytes.data() length:bytes.size()])) Send("logo", image), CGImageRelease(image);
     if (resources.Open(ui + "UIResources.bar"))
         for (const auto& [name, file] : kFonts)
             if (read(resources, file)) SendFile("font", name, bytes);
 }
 
-// The loading screen's own wall, cracked as far as the preparation is, and the pieces above. Nothing is kept on disk.
+// The logo and the fonts. Nothing is kept on disk.
 int Art(const std::string& root) {
-    const std::string hero = root + "/game/movies/splash/static_startup_splash4k_basegame.png";
-    if (auto wall = macky::boot_screen::StoneScreen::Create({fs::exists(hero) ? hero : "", false, 7, true})) {
-        constexpr uint32_t kW = 1720, kH = 1200;  // the launcher's window at 2x
-        CGColorSpaceRef rgb = CGColorSpaceCreateWithName(kCGColorSpaceSRGB);
-        for (const int percent : {0, 20, 40, 60, 80}) {
-            macky::boot_screen::State s;
-            s.progress = static_cast<float>(percent) / 100;
-            s.reduce_motion = true;
-            std::vector<uint32_t> px;
-            if (!wall->DrawToPixels(s, kW, kH, 2, true, &px)) break;
-            CGContextRef ctx = CGBitmapContextCreate(px.data(), kW, kH, 8, kW * 4, rgb, static_cast<uint32_t>(kCGImageAlphaPremultipliedFirst) | static_cast<uint32_t>(kCGBitmapByteOrder32Little));
-            CGImageRef image = CGBitmapContextCreateImage(ctx);
-            Send("wall" + std::to_string(percent), image);
-            CGImageRelease(image);
-            CGContextRelease(ctx);
-        }
-        CGColorSpaceRelease(rgb);
-    }
-    if (!root.empty()) SendPieces(root + "/game/ui/");
-    if (CGImageRef picture = Decode([NSData dataWithContentsOfFile:@((root + "/game/movies/splash/static_startup_splash_basegame.png").c_str())])) {
-        Send("hero", picture);
-        CGImageRelease(picture);
-    }
+    if (!root.empty()) SendLogoAndFonts(root + "/game/ui/");
     return out.Done("art"), 0;
 }
 

@@ -80,10 +80,12 @@ def main():
         "CFBundleDisplayName": NAME, "CFBundleName": NAME, "CFBundleExecutable": "AoMLauncher",
         "CFBundleIdentifier": "com.mackygames.aomretold", "CFBundlePackageType": "APPL",
         "CFBundleIconFile": "AppIcon", "CFBundleIconName": "AppIcon", "CFBundleInfoDictionaryVersion": "6.0",
-        "CFBundleShortVersionString": "0.1.0", "CFBundleVersion": "1", "LSMinimumSystemVersion": "26.0",
+        "LSMinimumSystemVersion": "26.0",
         "LSApplicationCategoryType": "public.app-category.strategy-games", "LSSupportsGameMode": True,
         "NSHighResolutionCapable": True, "MackyHelper": "aom_launcher_helper",
         "NSRemovableVolumesUsageDescription": "The game is played from the disk where Steam installed it."}))
+    # The version (version.txt) and where the app looks for a newer one (resources/update.cfg).
+    run("cmake", f"-DPLIST={contents / 'Info.plist'}", f"-DGAME={REPO}", "-P", a.core / "cmake/app_version.cmake")
     if a.icon_exe:
         from make_app import build_icon
         work = a.build / "appicon"

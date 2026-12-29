@@ -19,7 +19,7 @@ target_compile_options(AoMRetold PRIVATE -UNDEBUG)
 
 add_executable(aom_launcher_helper tools/launcher_helper.mm)
 set_source_files_properties(tools/launcher_helper.mm PROPERTIES COMPILE_FLAGS "-fobjc-arc")
-target_link_libraries(aom_launcher_helper PRIVATE macky_core "-framework CoreGraphics" "-framework Foundation" "-framework ImageIO")
+target_link_libraries(aom_launcher_helper PRIVATE macky_core "-framework Foundation")
 
 find_program(MACKY_SWIFTC swiftc REQUIRED)
 file(GLOB AOM_LAUNCHER_SOURCES CONFIGURE_DEPENDS "${MACKY_CORE_DIR}/launcher/*.swift" "${CMAKE_CURRENT_SOURCE_DIR}/launcher/*.swift")
@@ -29,7 +29,7 @@ add_custom_command(OUTPUT "${CMAKE_BINARY_DIR}/AoMLauncher"
     COMMENT "Compiling the launcher (Swift)"
     VERBATIM)
 
-# `cmake --build build` leaves the whole app in build/. Nothing of the game is inside: it is prepared on the player's Mac.
+# `cmake --build build` leaves the whole app in build/. Nothing of the game is inside but its logo: it is prepared on the player's Mac.
 set(AOM_DXC_LIB "${MACKY_CORE_DIR}/../.deps/DirectXShaderCompiler/build/lib/libdxcompiler.dylib" CACHE FILEPATH "libdxcompiler.dylib")
 set(AOM_SIGN_IN "${CMAKE_CURRENT_SOURCE_DIR}/../xbox-bridge/.build/release/XboxSignIn" CACHE FILEPATH "XboxSignIn, from ../xbox-bridge")
 set(AOM_ICON_EXE "" CACHE FILEPATH "AoMRT_s.exe of your copy, for the app's icon; the app then stays on this Mac")

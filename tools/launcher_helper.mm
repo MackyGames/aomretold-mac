@@ -5,7 +5,8 @@
 //   prepare                 does it, step by step
 //   install_tools           opens Apple's installer of the Command Line Tools
 //   play                    becomes the game
-//   settings | set <fullscreen|surround|share|log|setup|language|root> <value> | texts <locale folder> | art [folder] | report <log> <zip>
+//   failure <crash|step> <where> <code> [<log> [<detail>]] | send_reports   only with the player's yes (macky/reports.hpp)
+//   settings | set <fullscreen|surround|share|reports|log|setup|language|root> <value> | texts <locale folder> | art [folder] | report <log> <zip>
 //
 // MACKY_AOM_STATE (another folder than Application Support) and MACKY_AOM_GAME (the copy's folder) are for tests.
 #import <CoreGraphics/CoreGraphics.h>
@@ -23,6 +24,7 @@
 #include "macky/launcher_helper.hpp"
 #include "macky/locale.hpp"
 #include "macky/prepare_x64.hpp"
+#include "macky/reports.hpp"
 #include "macky/shared_cache.hpp"
 #include "macky/steam_bridge/steam_bridge.hpp"
 #include "macky/window_layer.hpp"
@@ -272,7 +274,8 @@ int Settings() {
     out.Line(steps::Object().Text("result", "settings").Flag("fullscreen", macky::ReadRememberedFullscreen(State()) == 1)
                  .Flag("surround", value("surround") != "0").Flag("log", value("log") != "0")
                  .Flag("setup", value("setup") == "1").Flag("share", share == macky::shared_cache::Consent::Yes)
-                 .Flag("share_asked", share != macky::shared_cache::Consent::Unknown).Text("root", value("root")).Text("language", language.code)
+                 .Flag("share_asked", share != macky::shared_cache::Consent::Unknown)
+                 .Flag("reports", macky::reports::Enabled(State())).Text("last_report", macky::reports::LastSent(State())).Text("root", value("root")).Text("language", language.code)
                  .Text("language_choice", language.source == "saved" ? language.code : "").Text("state_dir", State()));
     return 0;
 }
@@ -282,6 +285,7 @@ int Set(const std::string& key, const std::string& value) {
     const bool ok = key == "language" ? (value.empty() ? (fs::remove(State() + "/idioma.cfg", ec), !ec) : macky::locale::WriteSavedLanguage(State(), value))
                   : key == "fullscreen" ? (value == "0" || value == "1") && macky::WriteRememberedFullscreen(State(), value == "1")
                   : key == "share" ? (value == "0" || value == "1") && macky::shared_cache::WriteConsent(State(), value == "1")
+                  : key == "reports" ? (value == "0" || value == "1") && macky::reports::SetEnabled(State(), value == "1")
                                       : (yes_or_no || key == "root") && macky::helper::SetValue(State(), key, value);
     return ok ? Settings() : (out.Failed("set", "write_error", key), 1);
 }
@@ -340,6 +344,17 @@ int Report(const std::string& log, const std::string& zip) {
     o.log_path = log;
     o.extra_info.push_back({"copy", copies::StateName(Copy().state)});
     return macky::helper::Report(out, o, zip);
+}
+macky::reports::Options FailureReports() {
+    macky::reports::Options o;
+    o.game_id = "aomretold-mac";
+    // The helper is not the app's main program, so its own bundle has no version.
+    NSDictionary* info = [NSDictionary dictionaryWithContentsOfFile:[NSString stringWithUTF8String:(App() + "/Info.plist").c_str()]];
+    if (NSString* version = info[@"CFBundleShortVersionString"]) o.app_version = version.UTF8String;
+    o.exe_path = Copy().state == copies::State::Missing ? "" : Exe();
+    o.state_dir = State();
+    o.endpoint_url = Env("MACKY_AOM_REPORTS_URL").empty() ? kSharedCache : Env("MACKY_AOM_REPORTS_URL");  // tests: a local Worker
+    return o;
 }
 
 // ---- Pictures ----
@@ -403,12 +418,13 @@ int main(int argc, char** argv) {
         if (cmd == "scan") return Scan();
         if (cmd == "check" && a.size() == 2) return Check(a[1]);
         if (cmd == "report" && a.size() == 3) return Report(a[1], a[2]);
+        if (cmd == "failure" || cmd == "send_reports") return macky::reports::Command(out, FailureReports(), a);
         if (cmd == "texts" && a.size() == 2)
             return macky::helper::Texts(out, {{a[1] + "/macky", a[1]}, {"macky.launcher.", "aom.launcher."}, Language().code, kLanguages});
         if (cmd == "art") return Art(a.size() > 1 ? a[1] : Copy().root);
         if (cmd == "update_check") return macky::update::CheckCommand(out, macky::update::OptionsOf(fs::path(App()).parent_path().string(), State() + "/update"));
         if (cmd == "update") return macky::update::InstallCommand(out, macky::update::OptionsOf(fs::path(App()).parent_path().string(), State() + "/update"));
-        std::fprintf(stderr, "usage: aom_launcher_helper scan | check <folder> | steps | prepare | install_tools | play | settings | set <key> <value> | texts <folder> | art [folder] | report <log> <zip> | update_check | update\n");
+        std::fprintf(stderr, "usage: aom_launcher_helper scan | check <folder> | steps | prepare | install_tools | play | settings | set <key> <value> | texts <folder> | art [folder] | report <log> <zip> | failure <crash|step> <where> <code> [<log> [<detail>]] | send_reports | update_check | update\n");
         return 64;
     }
 }

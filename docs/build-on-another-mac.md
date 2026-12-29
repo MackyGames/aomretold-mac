@@ -22,14 +22,14 @@ What each step does: the header of `tools/launcher_helper.mm` and [macky-core/do
 3. DirectX Shader Compiler, once:
 ```bash
 git clone --depth 1 --branch v1.10.2611 --recurse-submodules --shallow-submodules https://github.com/microsoft/DirectXShaderCompiler .deps/DirectXShaderCompiler
-cmake -S .deps/DirectXShaderCompiler -B .deps/DirectXShaderCompiler/build -G Ninja -C .deps/DirectXShaderCompiler/cmake/caches/PredefinedParams.cmake -DCMAKE_BUILD_TYPE=Release -DENABLE_SPIRV_CODEGEN=OFF -DSPIRV_BUILD_TESTS=OFF -DHLSL_INCLUDE_TESTS=OFF -DLLVM_INCLUDE_TESTS=OFF
+cmake -S .deps/DirectXShaderCompiler -B .deps/DirectXShaderCompiler/build -G Ninja -C .deps/DirectXShaderCompiler/cmake/caches/PredefinedParams.cmake -DCMAKE_BUILD_TYPE=Release -DCMAKE_OSX_DEPLOYMENT_TARGET=26.0 -DENABLE_SPIRV_CODEGEN=OFF -DSPIRV_BUILD_TESTS=OFF -DHLSL_INCLUDE_TESTS=OFF -DLLVM_INCLUDE_TESTS=OFF
 cmake --build .deps/DirectXShaderCompiler/build --target dxcompiler -j 6
 ```
 4. The app, in `aomretold-mac/build/`:
 ```bash
 cmake -G Ninja -S aomretold-mac -B aomretold-mac/build && cmake --build aomretold-mac/build
 ```
-`-DAOM_ICON_EXE=<AoMRT_s.exe>` gives it the game's icon; that app is for this Mac only. `MACKY_AOM_STATE=<folder>` prepares and plays with another state folder (tests), and `AoMLauncher --shots <folder>` draws every state of the launcher.
+`MACKY_AOM_STATE=<folder>` prepares and plays with another state folder (tests), and `AoMLauncher --shots <folder>` draws every state of the launcher.
 
 `tools/make_app.py` is still there for development: it wraps modules made by hand.
 

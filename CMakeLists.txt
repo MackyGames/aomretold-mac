@@ -29,12 +29,11 @@ add_custom_command(OUTPUT "${CMAKE_BINARY_DIR}/AoMLauncher"
     COMMENT "Compiling the launcher (Swift)"
     VERBATIM)
 
-# `cmake --build build` leaves the whole app in build/. Nothing of the game is inside but its logo: it is prepared on the player's Mac.
+# `cmake --build build` leaves the whole app in build/. Nothing of the game is inside but its logo and its icon: it is prepared on the player's Mac.
 set(AOM_DXC_LIB "${MACKY_CORE_DIR}/../.deps/DirectXShaderCompiler/build/lib/libdxcompiler.dylib" CACHE FILEPATH "libdxcompiler.dylib")
 set(AOM_SIGN_IN "${CMAKE_CURRENT_SOURCE_DIR}/../xbox-bridge/.build/release/XboxSignIn" CACHE FILEPATH "XboxSignIn, from ../xbox-bridge")
-set(AOM_ICON_EXE "" CACHE FILEPATH "AoMRT_s.exe of your copy, for the app's icon; the app then stays on this Mac")
 add_custom_target(aom_app ALL
     COMMAND python3 "${CMAKE_CURRENT_SOURCE_DIR}/tools/bundle.py" --build "${CMAKE_BINARY_DIR}" --core "${MACKY_CORE_DIR}"
-            --dxc "${AOM_DXC_LIB}" --sign-in "${AOM_SIGN_IN}" --icon-exe "${AOM_ICON_EXE}"
+            --dxc "${AOM_DXC_LIB}" --sign-in "${AOM_SIGN_IN}"
     DEPENDS AoMRetold aom_launcher_helper macky_recomp "${CMAKE_BINARY_DIR}/AoMLauncher"
     VERBATIM)

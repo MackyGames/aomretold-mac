@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Put together "Age of Mythology Retold.app" from a finished build (the `aom_app` target of CMakeLists.txt calls it).
 
-Nothing of the game goes in but its logo (resources/README.md): the app finds the player's copy and prepares it on their Mac (tools/launcher_helper.mm).
+Nothing of the game goes in but its logo and its icon (resources/README.md): the app finds the player's copy and prepares it on their Mac (tools/launcher_helper.mm).
 Metal Shader Converter is not carried either; Apple's licence question is open (macky-core#151).
 """
 import argparse
@@ -10,6 +10,8 @@ import plistlib
 import shutil
 import subprocess
 from pathlib import Path
+
+from make_app import build_icon
 
 NAME = "Age of Mythology Retold"
 REPO = Path(__file__).resolve().parent.parent
@@ -49,7 +51,6 @@ def main():
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     for name in ("build", "core", "dxc", "sign-in"):
         p.add_argument("--" + name, type=Path, required=True)
-    p.add_argument("--icon-exe", default="", help="the game's exe, for its icon: that app is for this Mac only")
     a = p.parse_args()
     if not a.dxc.exists():
         p.error(f"missing {a.dxc}: docs/build-on-another-mac.md, DirectX Shader Compiler")
@@ -83,14 +84,14 @@ def main():
         "LSMinimumSystemVersion": "26.0",
         "LSApplicationCategoryType": "public.app-category.strategy-games", "LSSupportsGameMode": True,
         "NSHighResolutionCapable": True, "MackyHelper": "aom_launcher_helper",
+        # They load the module made on the player's Mac, or Metal Shader Converter, which has no developer (macky release).
+        "MackyLocalCode": ["AoMRetold", "aom_launcher_helper", "macky_recomp"],
         "NSRemovableVolumesUsageDescription": "The game is played from the disk where Steam installed it."}))
     # The version (version.txt) and where the app looks for a newer one (resources/update.cfg).
     run("cmake", f"-DPLIST={contents / 'Info.plist'}", f"-DGAME={REPO}", "-P", a.core / "cmake/app_version.cmake")
-    if a.icon_exe:
-        from make_app import build_icon
-        work = a.build / "appicon"
-        work.mkdir(exist_ok=True)
-        build_icon(Path(a.icon_exe), work, resources)
+    work = a.build / "appicon"
+    work.mkdir(exist_ok=True)
+    build_icon(REPO / "resources/icon.png", work, resources)
     for binary in [*binaries[1:], macos / "XboxSignIn"]:
         if binary.exists():
             run("codesign", "--force", "--sign", "-", binary)

@@ -1,0 +1,2 @@
+# AoMRT_s.exe versions this app is tested with: "<sha256> [<edition>] [build=<Steam buildid>]", newest last.
+7170d0307495ca2b4cf0fda2d2b624ced0b5a3f3664440e12253dcfbb5ac823a steam build=26901076  # 2026-12-12

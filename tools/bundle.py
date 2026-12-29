@@ -83,6 +83,8 @@ def main():
         "CFBundleShortVersionString": "0.1.0", "CFBundleVersion": "1", "LSMinimumSystemVersion": "26.0",
         "LSApplicationCategoryType": "public.app-category.strategy-games", "LSSupportsGameMode": True,
         "NSHighResolutionCapable": True, "MackyHelper": "aom_launcher_helper",
+        # They load the module made on the player's Mac, or Metal Shader Converter, which has no developer (macky release).
+        "MackyLocalCode": ["AoMRetold", "aom_launcher_helper", "macky_recomp"],
         "NSRemovableVolumesUsageDescription": "The game is played from the disk where Steam installed it."}))
     if a.icon_exe:
         from make_app import build_icon

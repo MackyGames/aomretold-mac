@@ -79,6 +79,7 @@ This is an independent, open source project. It is **not affiliated with, endors
 
 - Microsoft, World's Edge, *Age of Mythology* and the *Age of Mythology* logo are trademarks of the Microsoft group of companies.
 - Windows, DirectX, Direct3D and Xbox are trademarks of Microsoft. Steam is a trademark of Valve Corporation. Apple, Mac, macOS and Metal are trademarks of Apple Inc.
+- The logo in `resources/` says which game the app opens. It comes from SteamGridDB, belongs to its owner and is not under this repository's license.
 - Any other name belongs to its owner. We use names only to say what the project works with.
 
 ## License

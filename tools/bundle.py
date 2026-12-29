@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Put together "Age of Mythology Retold.app" from a finished build (the `aom_app` target of CMakeLists.txt calls it).
 
-Nothing of the game goes in: the app finds the player's copy and prepares it on their Mac (tools/launcher_helper.mm).
+Nothing of the game goes in but its logo (resources/README.md): the app finds the player's copy and prepares it on their Mac (tools/launcher_helper.mm).
 Metal Shader Converter is not carried either; Apple's licence question is open (macky-core#151).
 """
 import argparse
@@ -73,6 +73,7 @@ def main():
     shutil.copy2(a.build / "macky_core/macky_basic.metallib", resources)
     for data in ("exe_sha256.txt", "pso_list_d3d12.tsv"):
         shutil.copy2(REPO / "data" / data, resources)
+    shutil.copy2(REPO / "resources/logo.png", resources)
     for table in (a.core / "locale").glob("*.strings"):
         shutil.copy2(table, resources / "locale/macky")
     (contents / "Info.plist").write_bytes(plistlib.dumps({

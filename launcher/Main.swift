@@ -1,18 +1,20 @@
 // Age of Mythology: Retold on the launcher every game shares (macky-core, launcher/LauncherGame.swift): which copies it
 // takes, what it can do and how it looks. The whole window is the rock of the loading screen, carved (LauncherStone.swift).
 // While the game is translated so are some hieroglyphs (Inscription.swift); home shows the expansions. Of the player's copy
-// it only takes the logo and the fonts.
+// it only takes the fonts; the logo is ours to carry (resources/logo.png), so it is there before the copy is found.
 import SwiftUI
 
 private func rgb(_ hex: UInt32) -> Color {
     Color(red: Double(hex >> 16 & 255) / 255, green: Double(hex >> 8 & 255) / 255, blue: Double(hex & 255) / 255)
 }
 
+@MainActor private let logo = Bundle.main.image(forResource: "logo")
+
 @MainActor private func stone(_ art: GameArt, _ done: Double) -> LauncherSkin {
     let icons: [LauncherSection: String] = [.home: "house.fill", .copy: "folder.fill", .settings: "gearshape.fill"]
     let gold = [rgb(0xFFF3CF), rgb(0xF5C468)], ink = rgb(0xF6F1E6), dark = rgb(0x0C0A08)
     return LauncherSkin(
-        title: "Age of Mythology: Retold", logo: art["logo"], backdrop: nil, backdropTint: [.clear],
+        title: "Age of Mythology: Retold", logo: logo, backdrop: nil, backdropTint: [.clear],
         frame: [rgb(0x4A443D), rgb(0x3A352F)], glow: rgb(0xFFC67A).opacity(0.5), outline: dark,
         bevelLight: .white.opacity(0.2), bevelDark: .black.opacity(0.5), corner: 5, bulge: 4,  // on stone, room for the worn edges
         strip: rgb(0x2A2622), card: rgb(0x2A2622), screen: rgb(0x2A2622), cardCorner: 4,

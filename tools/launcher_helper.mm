@@ -9,9 +9,7 @@
 //   settings | set <fullscreen|surround|share|reports|log|setup|language|root> <value> | texts <locale folder> | art [folder] | report <log> <zip>
 //
 // MACKY_AOM_STATE (another folder than Application Support) and MACKY_AOM_GAME (the copy's folder) are for tests.
-#import <CoreGraphics/CoreGraphics.h>
 #import <Foundation/Foundation.h>
-#import <ImageIO/ImageIO.h>
 
 #include "macky/app_update.hpp"
 #include "macky/copy_check.hpp"
@@ -357,48 +355,29 @@ macky::reports::Options FailureReports() {
     return o;
 }
 
-// ---- Pictures ----
-
-void Send(const std::string& name, CGImageRef image) {
-    if (!image) return;
-    NSMutableData* png = [NSMutableData data];
-    CGImageDestinationRef dst = CGImageDestinationCreateWithData((__bridge CFMutableDataRef)png, CFSTR("public.png"), 1, nullptr);
-    CGImageDestinationAddImage(dst, image, nullptr);
-    if (CGImageDestinationFinalize(dst))
-        out.Line(steps::Object().Text("result", "picture").Text("name", name).Text("png", [png base64EncodedStringWithOptions:0].UTF8String));
-    CFRelease(dst);
-}
-CGImageRef Decode(NSData* data) {
-    CGImageSourceRef src = CGImageSourceCreateWithData((__bridge CFDataRef)data, nullptr);
-    CGImageRef image = src ? CGImageSourceCreateImageAtIndex(src, 0, nullptr) : nullptr;
-    if (src) CFRelease(src);
-    return image;
-}
+// ---- Fonts ----
 
 void SendFile(const char* kind, const std::string& name, const std::vector<uint8_t>& bytes) {
     out.Line(steps::Object().Text("result", kind).Text("name", name).Text("data", [[NSData dataWithBytes:bytes.data() length:bytes.size()] base64EncodedStringWithOptions:0].UTF8String));
 }
 
-// What the launcher takes from the game's own interface: its logo and its fonts.
-void SendLogoAndFonts(const std::string& ui) {
+// What the launcher takes from the game's own interface: its fonts. The logo is in resources/.
+void SendFonts(const std::string& ui) {
     constexpr std::pair<const char*, const char*> kFonts[] = {{"heading", "Fonts/constanb.ttf"}, {"text", "Fonts/segoeui.ttf"}};
-    macky::formats::Bar pictures, resources;
+    macky::formats::Bar resources;
     std::vector<uint8_t> bytes;
     const auto read = [&bytes](macky::formats::Bar& bar, const std::string& name) {
         const int i = bar.Find(name);
         return i >= 0 && bar.Read(bar.Entries()[static_cast<size_t>(i)], bytes);
     };
-    if (pictures.Open(ui + "UITextureCache4K.bar"))
-        if (read(pictures, "resources/front_end/Main_Upper_Menu/Logo.dds"))
-            if (CGImageRef image = Decode([NSData dataWithBytes:bytes.data() length:bytes.size()])) Send("logo", image), CGImageRelease(image);
     if (resources.Open(ui + "UIResources.bar"))
         for (const auto& [name, file] : kFonts)
             if (read(resources, file)) SendFile("font", name, bytes);
 }
 
-// The logo and the fonts. Nothing is kept on disk.
+// The fonts. Nothing is kept on disk.
 int Art(const std::string& root) {
-    if (!root.empty()) SendLogoAndFonts(root + "/game/ui/");
+    if (!root.empty()) SendFonts(root + "/game/ui/");
     return out.Done("art"), 0;
 }
 

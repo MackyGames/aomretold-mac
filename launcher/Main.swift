@@ -38,7 +38,7 @@ private func rgb(_ hex: UInt32) -> Color {
                     .init(id: "4197940", name: "Obsidian Mirror", group: "expansions"),
                     .init(id: "2991190", name: "New Gods Pack: Freyr", group: "gods"), .init(id: "3398380", name: "New Gods Pack: Demeter", group: "gods")],
             packsAtHome: true,
-            settings: [.fullscreen, .surround, .share],
+            settings: [.fullscreen, .surround, .share, .reports],
             saves: { $0 + "/profile/Users/macky/Games/Age of Mythology Retold" },
             skin: stone,
             picture: { _, skin, done in AnyView(Inscription(skin: skin, done: done)) },

@@ -1,0 +1,80 @@
+name: beta-channel
+
+on:
+  release:
+    types: [published, unpublished, deleted]
+
+permissions: {}
+
+concurrency:
+  group: beta-channel
+  cancel-in-progress: false
+
+jobs:
+  sync-beta:
+    if: github.event.release.tag_name != 'beta'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Update rolling beta release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+
+          latest=$(gh api --paginate "repos/$REPO/releases" | jq -s '
+            add
+            | map(select(
+                .draft == false
+                and .prerelease == true
+                and .tag_name != "beta"
+                and any(.assets[]; .name == "update.json")
+                and any(.assets[]; .name == "update.json.sig")
+                and any(.assets[]; .name | endswith(".zip"))
+              ))
+            | sort_by(.published_at)
+            | reverse
+            | .[0] // empty
+            | {
+                tag: .tag_name,
+                zip: ([.assets[] | select(.name | endswith(".zip")) | .name] | first)
+              }
+          ')
+
+          if [ -z "$latest" ]; then
+            if gh release view beta --repo "$REPO" >/dev/null 2>&1; then
+              gh release delete beta --repo "$REPO" --cleanup-tag --yes
+            fi
+            exit 0
+          fi
+
+          tag=$(jq -r '.tag' <<< "$latest")
+          zip=$(jq -r '.zip' <<< "$latest")
+          tmpdir=$(mktemp -d)
+          trap 'rm -rf "$tmpdir"' EXIT
+
+          gh release download "$tag" --repo "$REPO" --dir "$tmpdir" \
+            --pattern "update.json" \
+            --pattern "update.json.sig" \
+            --pattern "$zip"
+
+          notes="Rolling beta channel pointing to \`$tag\`."
+          if gh release view beta --repo "$REPO" >/dev/null 2>&1; then
+            gh release upload beta \
+              "$tmpdir/update.json" "$tmpdir/update.json.sig" "$tmpdir/$zip" \
+              --repo "$REPO" --clobber
+            for asset in $(gh release view beta --repo "$REPO" --json assets --jq '.assets[].name'); do
+              if [ "$asset" != "update.json" ] && [ "$asset" != "update.json.sig" ] && [ "$asset" != "$zip" ]; then
+                gh release delete-asset beta "$asset" --repo "$REPO" --yes
+              fi
+            done
+            gh release edit beta --repo "$REPO" --prerelease --latest=false \
+              --title "Beta ($tag)" --notes "$notes"
+          else
+            gh release create beta \
+              "$tmpdir/update.json" "$tmpdir/update.json.sig" "$tmpdir/$zip" \
+              --repo "$REPO" --prerelease --latest=false \
+              --title "Beta ($tag)" --notes "$notes"
+          fi

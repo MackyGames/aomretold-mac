@@ -6,7 +6,7 @@
 //   install_tools           opens Apple's installer of the Command Line Tools
 //   play                    becomes the game
 //   failure <crash|step> <where> <code> [<log> [<detail>]] | send_reports   only with the player's yes (macky/reports.hpp)
-//   settings | set <fullscreen|surround|share|reports|log|setup|language|root> <value> | texts <locale folder> | art [folder] | report <log> <zip>
+//   settings | set <fullscreen|surround|share|reports|log|setup|language|root|update_channel> <value> | texts <locale folder> | art [folder] | report <log> <zip>
 //
 // MACKY_AOM_STATE (another folder than Application Support) and MACKY_AOM_GAME (the copy's folder) are for tests.
 #import <Foundation/Foundation.h>
@@ -270,11 +270,15 @@ int Settings() {
     const auto language = Language();
     const auto value = [](const char* key) { return macky::helper::Value(State(), key); };
     const auto share = macky::shared_cache::ReadConsent(State());
+    const std::string app = fs::path(App()).parent_path().string();
     out.Line(steps::Object().Text("result", "settings").Flag("fullscreen", macky::ReadRememberedFullscreen(State()) == 1)
                  .Flag("surround", value("surround") != "0").Flag("log", value("log") != "0")
                  .Flag("setup", value("setup") == "1").Flag("share", share == macky::shared_cache::Consent::Yes)
                  .Flag("share_asked", share != macky::shared_cache::Consent::Unknown)
-                 .Flag("reports", macky::reports::Enabled(State())).Text("last_report", macky::reports::LastSent(State())).Text("root", value("root")).Text("language", language.code)
+                 .Flag("reports", macky::reports::Enabled(State())).Text("last_report", macky::reports::LastSent(State()))
+                 .Text("update_channel", macky::update::ChannelName(macky::update::ReadChannel(State(), macky::update::DefaultChannel(app))))
+                 .Flag("updates_enabled", macky::update::Configured(app))
+                 .Text("root", value("root")).Text("language", language.code)
                  .Text("language_choice", language.source == "saved" ? language.code : "").Text("state_dir", State()));
     return 0;
 }
@@ -285,6 +289,7 @@ int Set(const std::string& key, const std::string& value) {
                   : key == "fullscreen" ? (value == "0" || value == "1") && macky::WriteRememberedFullscreen(State(), value == "1")
                   : key == "share" ? (value == "0" || value == "1") && macky::shared_cache::WriteConsent(State(), value == "1")
                   : key == "reports" ? (value == "0" || value == "1") && macky::reports::SetEnabled(State(), value == "1")
+                  : key == "update_channel" ? (value == "stable" || value == "beta") && macky::update::WriteChannel(State(), macky::update::ChannelFromText(value))
                                       : (yes_or_no || key == "root") && macky::helper::SetValue(State(), key, value);
     return ok ? Settings() : (out.Failed("set", "write_error", key), 1);
 }

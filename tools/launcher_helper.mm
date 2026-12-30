@@ -215,6 +215,7 @@ steps::StepList Steps() {
     };
     list.Add(std::move(copy));
     list.Add(macky::helper::ToolsStep());
+    list.Add(macky::d3d12::ConverterStep());
     steps::Step libraries = macky::prepare::X64TranslateStep(Translation(true));
     libraries.name = "libraries";  // before the capture: with them the game starts sooner
     list.Add(std::move(libraries));

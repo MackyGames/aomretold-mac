@@ -77,6 +77,10 @@ The game's log (`~/Library/Logs/MackyGames/Age of Mythology Retold.log`) can hol
 | Publisher | Xbox Game Studios |
 | Rights holder | Microsoft |
 
+## Acknowledgments
+
+Thank you to the open-source projects we study as technical references — especially [DXMT](https://github.com/3Shain/dxmt), [vkd3d-proton](https://github.com/HansKristian-Work/vkd3d-proton), [Wine](https://gitlab.winehq.org/wine/wine), [Proton](https://github.com/ValveSoftware/Proton), [NotProton](https://github.com/NotProtonNot/NotProton), [x86recomp](https://github.com/JTM-rootstorm/x86recomp), [daisy](https://github.com/nullmoth/daisy), and NX2Apple. We never copy code from them; we study their mechanisms and reimplement what we need in [`macky-core`](https://github.com/MackyGames/macky-core#acknowledgments), where the full list of reference projects lives.
+
 ## Not affiliated with anyone
 
 This is an independent, open source project. It is **not affiliated with, endorsed by or sponsored by** any of the companies named here.

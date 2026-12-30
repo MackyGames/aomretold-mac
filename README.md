@@ -8,7 +8,7 @@ A native port of *Age of Mythology: Retold* (Steam, x64, Direct3D 12) for Macs w
 
 > **Beta pre-release (v0.1.0-beta.1).**
 >
-> - The test builds are **unsigned**. macOS will block the first open: go to **System Settings → Privacy & Security → Open Anyway** ([steps below](#getting-started)). The first final release will be signed and notarized by Apple.
+> - This is an **early test version** (signed for macOS). Expect rough edges while we finish testing on more Macs.
 > - This is an **independent, open source project**. It is **not affiliated with** Microsoft, World's Edge, Forgotten Empires, Valve or Apple.
 > - You **must own a legal copy of the game** on Steam. **Nothing from the game is included**: the app prepares your own copy on your own Mac.
 
@@ -41,8 +41,7 @@ A native port of *Age of Mythology: Retold* (Steam, x64, Direct3D 12) for Macs w
 ## Getting started
 
 1. Download the `.dmg` from [Releases](https://github.com/MackyGames/aomretold-mac/releases) and drag the app to Applications.
-2. Open it once. macOS will say it cannot verify the app. Close that message.
-3. Open **System Settings → Privacy & Security**, scroll down to the message about the app and click **Open Anyway**, then confirm. You only do this the first time.
+2. Open it normally.
 
 The app finds the copy Steam installed, says what is missing and prepares the game; no Terminal and no commands. Everything made from the game stays on your Mac. It holds code translated from the game, so **do not share or publish it**.
 

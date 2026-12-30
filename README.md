@@ -1,16 +1,74 @@
 # Age of Mythology: Retold for Mac
 
-A project to play the Windows version of *Age of Mythology: Retold* on Macs with Apple Silicon, without Wine or Rosetta.
+A native port of *Age of Mythology: Retold* (Steam, x64, Direct3D 12) for Macs with Apple Silicon, **without Wine or Rosetta**. It is built on [`macky-core`](https://github.com/MackyGames/macky-core), which runs the game's own Windows executable and translates its code and graphics for your Mac.
 
-> **Not ready for players yet.** This is not an official product: we are not affiliated with Microsoft, World's Edge, Valve or Apple. The game is not included. [Details](#not-affiliated-with-anyone).
+![The native macOS launcher preparing the game for your Mac](docs/screenshots/launcher-preparing.png)
 
-## What Macky is and where it comes from
+*The native macOS launcher preparing the game for your Mac.*
 
-**Macky** (MackyGames) is an open source project to play classic PC games on Macs with Apple Silicon, without Wine or Rosetta. The shared part is [`macky-core`](https://github.com/MackyGames/macky-core); each game has its own repository on top of it.
+> **Beta pre-release (v0.1.0-beta.1).**
+>
+> - This is an **early test version** (signed for macOS). Expect rough edges while we finish testing on more Macs.
+> - This is an **independent, open source project**. It is **not affiliated with** Microsoft, World's Edge, Forgotten Empires, Valve or Apple.
+> - You **must own a legal copy of the game** on Steam. **Nothing from the game is included**: the app prepares your own copy on your own Mac.
 
-MackyGames is made by Lovozeto (Esteban Loboguerrero), who wanted to play these games on a Mac. We are not engineers. We build it with the help of two AI tools, Claude and Antigravity, and we check the results by running the tests and the games. If you know more than we do about any of this, [we would love your help](#we-are-looking-for-help).
+## Status and tested hardware
 
-## Which game this is for, and who owns it
+**Tested on:** a MacBook Pro with Apple M4 Pro (24 GB memory), macOS 27.4, with the Steam copy. The app prepared the game from scratch in about 41 minutes on that Mac. A skirmish against the AI, the first campaign mission, the menu and the sound were checked.
+
+**Not yet tested on:** other Apple Silicon Macs, macOS 26 (the minimum we target), long matches, full campaigns or live multiplayer.
+
+| Edition | Status |
+|---|---|
+| Steam | Works in this pre-release |
+| Microsoft Store / Xbox Game Pass | Planned, not supported yet |
+
+| Part | Today |
+|---|---|
+| Menu, sound and graphics | Work |
+| Skirmish against the AI | Playable. Large battles are slower: about 14 frames per second in the game's own benchmark, on an M4 Pro |
+| Campaign | Only the start has been checked |
+| Microsoft sign-in and online matches | Built, not yet tried with a real account |
+
+## What you need
+
+- A Mac with **Apple Silicon** and **macOS 26.0 or later**. With 16 GB of memory, start with low textures and 50 % resolution scale.
+- **Your own legal copy of *Age of Mythology: Retold* on Steam**, installed with its Windows files, with Steam open and signed in to the account that owns it.
+- **Apple's [Metal Shader Converter](https://developer.apple.com/metal/shader-converter/)**. The app does not carry it; without it the graphics step stops and says so.
+- **Apple's Command Line Tools.** The app asks for them through Apple's own installer if they are missing.
+- About 8 GB free besides the game, and time: preparing the game takes from half an hour to more than an hour, depending on the Mac.
+
+## Getting started
+
+1. Download the `.dmg` from [Releases](https://github.com/MackyGames/aomretold-mac/releases) and drag the app to Applications.
+2. Open it normally.
+
+The app finds the copy Steam installed, says what is missing and prepares the game; no Terminal and no commands. Everything made from the game stays on your Mac. It holds code translated from the game, so **do not share or publish it**.
+
+More detail: [docs/build-on-another-mac.md](docs/build-on-another-mac.md).
+
+## Known issues
+
+- About 2 in 20 starts close right before the menu. Opening the app again works.
+- Large battles run at about 14 frames per second on an M4 Pro. The game's benchmark scores 10, and the game says that blocks **ranked** matches.
+- Shutting down the game takes about 40 seconds and shows an "ignores the close request" dialog.
+- The game may show an "Unknown GPU Vendor" warning. It reports the real Apple GPU; we do not fake another brand.
+- The Microsoft sign-in and online matches are untested with a real account; the game's music can stop after you leave the window (the same bug exists on Windows).
+- The full list and the current work are in [AGENTS.md](AGENTS.md) and the [open issues](https://github.com/MackyGames/aomretold-mac/issues).
+
+The game's log (`~/Library/Logs/MackyGames/Age of Mythology Retold.log`) can hold sign-in addresses: never paste it whole.
+
+## Build it, contribute, learn more
+
+- [docs/building.md](docs/building.md): build the app from source.
+- [CONTRIBUTING.md](CONTRIBUTING.md): how players, testers and programmers can help.
+- [AGENTS.md](AGENTS.md): rules, findings and detailed status.
+- [PLAN.md](PLAN.md): the plan. [docs/analisis.md](docs/analisis.md): the study of the game.
+- Optional mods live in a separate repository, `macky-mods`.
+
+## About MackyGames
+
+**Macky** (MackyGames) is an open source project to play classic PC games on Macs with Apple Silicon. The shared part is [`macky-core`](https://github.com/MackyGames/macky-core); each game has its own repository on top of it. It is made by Lovozeto (Esteban Loboguerrero). We are not engineers: we build it with the help of AI tools (Claude and Antigravity) and check results by running the tests and the games.
 
 | | |
 |---|---|
@@ -19,67 +77,16 @@ MackyGames is made by Lovozeto (Esteban Loboguerrero), who wanted to play these 
 | Publisher | Xbox Game Studios |
 | Rights holder | Microsoft |
 
-This repository has the tools and studies that run the game on a Mac, not the game.
+## Acknowledgments
 
-## Status
-
-In development, tested with the Steam edition:
-
-| Part | Today |
-|---|---|
-| Menu, sound and graphics | Work |
-| Skirmish against the AI | Playable. Large battles are slow: about 14 frames per second in the game's own benchmark, on an M4 Pro |
-| Campaign | Only the start has been checked |
-| Microsoft sign-in and online matches | Built, not yet tried with a real account |
-| Microsoft Store and Game Pass edition | Planned |
-
-Known problem: about 2 in 20 starts close right before the menu. Opening it again works.
-
-## What you need
-
-- A Mac with Apple Silicon and macOS 26 or later. With 16 GB of memory, use low textures and 50 % resolution scale.
-- Your own legal copy of the game on Steam, with its Windows files on a disk.
-- Steam for Mac open, signed in with the account that owns the game.
-- About 15 GB free, besides the game.
-- Some experience with the Terminal, and time: translating the game takes from half an hour to more than an hour.
-
-## Build and run
-
-There is no download. You build the app on your Mac from your own copy, following **[Build and run on another Mac](docs/build-on-another-mac.md)** step by step: what to install, the commands and what each one should say.
-
-The app you build contains code translated from the game. It is only for you: **do not share or publish it.**
-
-## We are looking for help
-
-You do not need to be an expert. This is what helps most:
-
-- **People with the game on Steam and a Mac:** follow the guide and tell us where it failed, on which Mac and with how much memory.
-- **Players who know the game well:** tell us what looks or behaves differently from Windows.
-- **Programmers:** Direct3D 12, Metal, x64 translation and performance. Most of that work happens in `macky-core`.
-
-**How to start**
-
-1. Look through the [open issues](https://github.com/MackyGames/aomretold-mac/issues), or open a new one and tell us what you found or what you want to try.
-2. For a change, make a branch named `type/short-description` (for example `fix/window-focus`), keep it to one thing and open a pull request. Say what you tested and on which Mac.
-3. Write issues, code and pull requests in English. It does not have to be perfect.
-
-**Never send** game files, cracks, serial numbers, modules translated from a game, or logs with personal data.
-
-The game's log can hold sign-in addresses: never paste it whole.
-
-## Learn more
-
-- [AGENTS.md](AGENTS.md): rules, findings and detailed status.
-- [PLAN.md](PLAN.md): the plan. [docs/analisis.md](docs/analisis.md): the study of the game.
-- Optional mods live in a separate repository, `macky-mods`.
+Thank you to the open-source projects we study as technical references — especially [DXMT](https://github.com/3Shain/dxmt), [vkd3d-proton](https://github.com/HansKristian-Work/vkd3d-proton), [Wine](https://gitlab.winehq.org/wine/wine), [Proton](https://github.com/ValveSoftware/Proton), [NotProton](https://github.com/NotProtonNot/NotProton), [x86recomp](https://github.com/JTM-rootstorm/x86recomp), [daisy](https://github.com/nullmoth/daisy), and NX2Apple. We never copy code from them; we study their mechanisms and reimplement what we need in [`macky-core`](https://github.com/MackyGames/macky-core#acknowledgments), where the full list of reference projects lives.
 
 ## Not affiliated with anyone
 
 This is an independent, open source project. It is **not affiliated with, endorsed by or sponsored by** any of the companies named here.
 
-- Microsoft, World's Edge, *Age of Mythology* and the *Age of Mythology* logo are trademarks of the Microsoft group of companies.
+- Microsoft, World's Edge, Forgotten Empires, *Age of Mythology* and the *Age of Mythology* logo are trademarks of the Microsoft group of companies.
 - Windows, DirectX, Direct3D and Xbox are trademarks of Microsoft. Steam is a trademark of Valve Corporation. Apple, Mac, macOS and Metal are trademarks of Apple Inc.
-- The logo in `resources/` says which game the app opens. It comes from SteamGridDB, belongs to its owner and is not under this repository's license.
 - Any other name belongs to its owner. We use names only to say what the project works with.
 
 ## License
@@ -88,4 +95,5 @@ The code in this repository is released under the [MIT license](LICENSE), © Lov
 
 - The game is not included, and you need a legal copy to play.
 - Games, their files and their trademarks belong to their owners.
+- The game logo and art visible in the screenshots and in `resources/` belong to Microsoft / World's Edge (the logo in `resources/` comes from SteamGridDB) and are **outside the MIT license**.
 - MackyGames is a trademark of Lovozeto - Esteban Loboguerrero. The MIT license does not cover the name or the mark.

@@ -26,11 +26,11 @@
 #include "macky/shared_cache.hpp"
 #include "macky/steam_bridge/steam_bridge.hpp"
 #include "macky/window_layer.hpp"
+#include "macky/x64_recomp/x64_code_capture.hpp"
 
 #include <sys/sysctl.h>
 #include <unistd.h>
 
-#include <algorithm>
 #include <chrono>
 #include <cstdio>
 #include <cstdlib>
@@ -167,50 +167,9 @@ steps::Step CaptureStep() {
         env.push_back("MACKY_X64_CAPTURE=" + part);
         const auto t0 = std::chrono::steady_clock::now();
         // AoM decrypts ~42.76 MB of code before its first frame, then X64CodeCapture waits 20 s (settle) to finish.
-        constexpr double kExpectedBytes = 42'800'000.0;
-        constexpr double kSettleSeconds = 20.0;
-        std::streamoff log_offset = 0;
-        double drawn_since = -1.0;
-        uint64_t last_pct = 0;
+        macky::CaptureLogProgress progress({42'800'000, 20.0});
         auto tick = [&] {
-            std::ifstream in(log_path, std::ios::binary);
-            if (!in) return;
-            in.seekg(0, std::ios::end);
-            const std::streamoff size = in.tellg();
-            if (size <= log_offset) return;
-            in.seekg(log_offset, std::ios::beg);
-            std::string chunk(static_cast<size_t>(size - log_offset), '\0');
-            if (!in.read(chunk.data(), static_cast<std::streamsize>(chunk.size()))) return;
-            const size_t last_nl = chunk.rfind('\n');
-            if (last_nl == std::string::npos) return;
-            log_offset += static_cast<std::streamoff>(last_nl + 1);
-            size_t pos = 0;
-            uint64_t pct = last_pct;
-            while (pos <= last_nl) {
-                const size_t nl = chunk.find('\n', pos);
-                const std::string line = chunk.substr(pos, nl - pos);
-                pos = nl + 1;
-                double secs = 0;
-                unsigned long long bytes = 0;
-                int consumed = 0;
-                if (std::sscanf(line.c_str(), "[capture] %lf s: %llu bytes%n", &secs, &bytes, &consumed) != 2 || consumed <= 0)
-                    continue;
-                const bool drawn = line.compare(static_cast<size_t>(consumed), 7, ", drawn") == 0;
-                uint64_t candidate = 0;
-                if (drawn) {
-                    if (drawn_since < 0.0) drawn_since = secs;
-                    const double settle = std::clamp((secs - drawn_since) / kSettleSeconds, 0.0, 1.0);
-                    candidate = 80 + static_cast<uint64_t>(settle * 18.0);
-                } else if (bytes > 0) {
-                    const double ratio = std::clamp(static_cast<double>(bytes) / kExpectedBytes, 0.0, 1.0);
-                    candidate = std::clamp<uint64_t>(static_cast<uint64_t>(ratio * 80.0), 1, 80);
-                }
-                if (candidate > pct) pct = candidate;
-            }
-            if (pct > last_pct) {
-                last_pct = pct;
-                report(last_pct, 100, "");
-            }
+            if (progress.PollFile(log_path)) report(static_cast<uint64_t>(progress.percent()), 100, "");
         };
         const int status = macky::helper::RunProgram({App() + "/MacOS/AoMRetold", "aom"}, env, log_path, tick);
         if (steps::StopRequested()) return fs::remove_all(folder, ec), steps::StepEnd::Stop();
